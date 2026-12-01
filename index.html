@@ -395,8 +395,10 @@
 #v-reportes .rp-prev th{max-width:220px;overflow:hidden;text-overflow:ellipsis}
 #v-reportes .rp-prev td{color:var(--mute)}
 #v-reportes .rp-foot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:16px}
+#v-reportes .rp-hdate{flex:none;width:118px;color:var(--ink2);font-size:12px;font-variant-numeric:tabular-nums}
+#v-reportes .rp-hint2{margin:10px 0 0;color:var(--mute);font-size:12px}
 @media (max-width:760px){#v-reportes .rp-cols{grid-template-columns:minmax(0,1fr)}#v-reportes .rp-scroll{height:320px}}
-@media (max-width:640px){#v-reportes .rp-item{flex-direction:column;align-items:stretch;gap:8px}#v-reportes .rp-act{justify-content:flex-start}#v-reportes .rp-act .btn{padding:0 10px}#v-reportes .rp-foot .btn{flex:1 1 auto;justify-content:center}}
+@media (max-width:640px){#v-reportes .rp-item{flex-direction:column;align-items:stretch;gap:8px}#v-reportes .rp-hdate{width:auto}#v-reportes .rp-act{justify-content:flex-start}#v-reportes .rp-act .btn{padding:0 10px}#v-reportes .rp-foot .btn{flex:1 1 auto;justify-content:center}}
 </style>
   <div class="card">
     <div class="rp-head">
@@ -410,6 +412,18 @@
     <div class="rp-bar" id="rpBar"><div id="rpBarIn"></div></div>
     <p class="rp-msg" id="rpMsg"></p>
     <div class="row" style="margin-top:8px"><button id="rpAgain" class="btn sec2" style="display:none">Descargar otra vez</button></div>
+  </div>
+
+  <div class="card" id="rpHist">
+    <div class="rp-head">
+      <div>
+        <h2>Historial de descargas</h2>
+        <p class="desc">Cada reporte que descargas queda guardado aquí para bajarlo otra vez cuando quieras.</p>
+      </div>
+      <button type="button" class="btn sec2" id="rpHistReload">Actualizar</button>
+    </div>
+    <div class="rp-list" id="rpHistList"><div class="rp-empty">Cargando historial…</div></div>
+    <p class="rp-hint2" id="rpHistNote"></p>
   </div>
 
   <div class="card" id="rpEd" style="display:none">
@@ -1117,8 +1131,94 @@ let tickN = 0;
   async function init() {
     if (st.loaded) return;
     st.loaded = true;
+    loadHistory();
     try { await Promise.all([loadDefs(), loadPresets()]); }
     catch (e) { $("rpList").innerHTML = `<div class="rp-empty">No se pudieron cargar los reportes: ${esc(e.message)}</div>`; st.loaded = false; }
+  }
+
+  // ---------------- historial de descargas ----------------
+  const fmtDate = (iso) => { const d = new Date(iso), p2 = (n) => String(n).padStart(2, "0"); return `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+  async function loadHistory() {
+    try {
+      const j = await call("history_list");
+      st.hist = j.rows || [];
+      $("rpHistNote").textContent = `Los archivos se guardan ${j.days || 30} días y después se borran solos.`;
+      renderHistory();
+    } catch (e) { $("rpHistList").innerHTML = `<div class="rp-empty">No se pudo cargar el historial: ${esc(e.message)}</div>`; }
+  }
+  function renderHistory() {
+    const rows = st.hist || [];
+    $("rpHistList").innerHTML = rows.length ? rows.map((h) => {
+      const meta = [`${(h.rows_count ?? 0).toLocaleString("es-CO")} filas`, `${h.columns_count ?? "?"} columnas`, mb(h.bytes || 0) + (h.zipped ? " (comprimido .zip)" : ""), h.file_name].join(" · ");
+      return `<div class="rp-item" data-h="${h.id}">
+        <div class="rp-hdate">${esc(fmtDate(h.created_at))}</div>
+        <div class="rp-main"><div class="rp-name"><span title="${esc(h.report_name)}">${esc(h.report_name)}</span></div><div class="rp-meta" title="${esc(meta)}">${esc(meta)}</div></div>
+        <div class="rp-act"><button type="button" class="btn sec2" data-a="hdl">Descargar</button><button type="button" class="btn sec2 rp-del" data-a="hdel">Eliminar</button></div>
+      </div>`;
+    }).join("") : '<div class="rp-empty">Todavía no hay descargas guardadas.</div>';
+    $("rpHistList").querySelectorAll(".rp-item button").forEach((b) => (b.onclick = () => onHist(+b.closest(".rp-item").dataset.h, b.dataset.a, b)));
+  }
+  async function onHist(id, a, btn) {
+    if (a === "hdel") {
+      if (!btn.classList.contains("armed")) {
+        btn.classList.add("armed"); btn.textContent = "¿Eliminar?";
+        setTimeout(() => { btn.classList.remove("armed"); btn.textContent = "Eliminar"; }, 3500);
+        return;
+      }
+      try { await call("history_delete", { id }); tip("Archivo eliminado del historial"); await loadHistory(); } catch (e) { tip(e.message, true); }
+      return;
+    }
+    const old = btn.textContent;
+    try {
+      btn.disabled = true; btn.textContent = "Bajando…";
+      const j = await call("history_download", { id });
+      const r = await fetch(j.url);
+      if (!r.ok) throw new Error("No se pudo bajar el archivo (" + r.status + ")");
+      const blob = await r.blob();
+      const u = URL.createObjectURL(blob), el = document.createElement("a");
+      el.href = u; el.download = j.file_name; document.body.appendChild(el); el.click(); el.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 60000);
+    } catch (e) { tip(e.message, true); }
+    finally { btn.disabled = false; btn.textContent = old; }
+  }
+  // .zip con un solo archivo (para que los reportes grandes quepan en el historial)
+  async function zipOne(name, bytes) {
+    const T = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; }
+    let crc = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) crc = T[(crc ^ bytes[i]) & 255] ^ (crc >>> 8);
+    crc = (crc ^ 0xffffffff) >>> 0;
+    const comp = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
+    const nm = new TextEncoder().encode(name);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 8, true); lh.setUint16(12, 0x21, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, comp.length, true); lh.setUint32(22, bytes.length, true); lh.setUint16(26, nm.length, true);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 8, true); ch.setUint16(14, 0x21, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, comp.length, true); ch.setUint32(24, bytes.length, true); ch.setUint16(28, nm.length, true);
+    const off = 30 + nm.length + comp.length;
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, 1, true); end.setUint16(10, 1, true); end.setUint32(12, 46 + nm.length, true); end.setUint32(16, off, true);
+    return new Blob([lh, nm, comp, ch, nm, end], { type: "application/zip" });
+  }
+  async function keepHistory(r, out, csvBlob, fileName) {
+    let blob = csvBlob, name = fileName, zipped = false;
+    if (csvBlob.size > 40 * 1048576) {
+      say("Comprimiendo para guardarlo en el historial…");
+      blob = await zipOne(fileName, new Uint8Array(await csvBlob.arrayBuffer()));
+      name = fileName.replace(/\.csv$/i, "") + ".zip"; zipped = true;
+    }
+    if (blob.size > 49 * 1048576) throw new Error("el archivo es muy grande para el historial (" + mb(blob.size) + ")");
+    say("Guardando en el historial…");
+    const u = await call("history_upload", { file_name: name });
+    const fd = new FormData();
+    fd.append("cacheControl", "3600");
+    fd.append("", blob, name);
+    const res = await fetch(u.url, { method: "PUT", body: fd, headers: { "x-upsert": "false" } });
+    if (!res.ok) throw new Error("no se pudo subir (" + res.status + ")");
+    await call("history_save", { path: u.path, report_name: r.name, file_name: name, bytes: blob.size, products: out.products, variants: out.variants, rows: out.rows, columns: out.columns, zipped });
+    await loadHistory();
+    return zipped;
   }
 
   // ---------------- editor ----------------
@@ -1333,12 +1433,17 @@ let tickN = 0;
       const out = buildReport(data.prods, cols, cfg, data);
       if (!out.rows) throw new Error("Ningún producto cumple los filtros del reporte");
       if (st.blobUrl) URL.revokeObjectURL(st.blobUrl);
-      st.blobUrl = URL.createObjectURL(new Blob([out.csv], { type: "text/csv;charset=utf-8" }));
+      const csvBlob = new Blob([out.csv], { type: "text/csv;charset=utf-8" });
+      st.blobUrl = URL.createObjectURL(csvBlob);
       const d = new Date(), p2 = (n) => String(n).padStart(2, "0");
       st.name = `${r.file || slug(r.name)}_${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}.csv`;
       save();
       bar(100);
-      say(`Listo (${secs()} s) · ${r.name}: ${out.products.toLocaleString("es-CO")} productos, ${out.variants.toLocaleString("es-CO")} SKUs, ${out.rows.toLocaleString("es-CO")} filas, ${out.columns} columnas · ${st.name} (${mb(out.csv.length)}). Si no se descargó solo, usa “Descargar otra vez”.`);
+      const done = `Listo (${secs()} s) · ${r.name}: ${out.products.toLocaleString("es-CO")} productos, ${out.variants.toLocaleString("es-CO")} SKUs, ${out.rows.toLocaleString("es-CO")} filas, ${out.columns} columnas · ${st.name} (${mb(csvBlob.size)}).`;
+      let histTxt;
+      try { const z = await keepHistory(r, out, csvBlob, st.name); histTxt = z ? " Guardado en el historial (comprimido en .zip)." : " Guardado en el historial."; }
+      catch (e) { histTxt = " No se pudo guardar en el historial: " + e.message + "."; }
+      say(done + histTxt + " Si no se descargó solo, usa “Descargar otra vez”.");
       $("rpAgain").style.display = "";
       tip("Reporte descargado");
     } catch (e) {
@@ -1356,6 +1461,7 @@ let tickN = 0;
   $("rpSave").onclick = () => saveEditor(false);
   $("rpSaveDl").onclick = () => saveEditor(true);
   $("rpAgain").onclick = () => st.blobUrl && save();
+  $("rpHistReload").onclick = () => loadHistory();
   $("rpClear").onclick = () => { if (!st.ed) return; st.ed.columns = []; renderSel(); syncChecks(); };
   $("rpSearch").oninput = () => st.ed && renderAvail();
   $("rpFormat").querySelectorAll("button").forEach((b) => (b.onclick = () => { st.ed.format = b.dataset.f; renderEditor(); }));
