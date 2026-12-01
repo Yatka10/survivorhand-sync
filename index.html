@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+
+
+<meta name="shopify-api-key" content="0b48e649a3511bfbfee7ccbc0c30ec79">
+<script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Survivorhand Sync</title>
+<link rel="icon" href="logo.svg">
+<style>
+  :root {
+    --bg:#f1f2f4; --card:#fff; --ink:#303030; --ink2:#616161; --mute:#8a8a8a; --line:#e3e3e3; --soft:#f7f7f7;
+    --green:#16a34a; --green-d:#14532d; --green-l:#dcfce7; --blue:#005bd3; --amber:#b28400; --amber-l:#fff1cc;
+    --red:#c70a24; --red-l:#fee9e8; --r:12px;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:13px/1.5 Inter, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:1080px; margin:0 auto; padding:20px 20px 90px; }
+  /* encabezado */
+  .top { display:flex; align-items:center; gap:14px; margin-bottom:16px; flex-wrap:wrap; }
+  .top img { width:44px; height:44px; border-radius:11px; box-shadow:0 1px 3px rgba(0,0,0,.15); }
+  .top h1 { margin:0; font-size:20px; font-weight:650; letter-spacing:-.2px; }
+  .top .sub { color:var(--ink2); font-size:13px; }
+  .top .grow { flex:1; }
+  .pill { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:99px; font-size:12px; font-weight:550; background:#e3e3e3; color:#4a4a4a; }
+  .pill.ok { background:var(--green-l); color:#0c5132; } .pill.warn { background:var(--amber-l); color:#5e4200; } .pill.bad { background:var(--red-l); color:#8e0b21; } .pill.info { background:#e0f0ff; color:#00428f; }
+  .dot { width:7px; height:7px; border-radius:50%; background:currentColor; }
+  /* pestañas */
+  .tabs { display:flex; gap:4px; background:#e3e3e3; padding:3px; border-radius:10px; width:max-content; margin-bottom:16px; }
+  .tabs button { border:0; background:transparent; padding:7px 16px; border-radius:8px; font:inherit; font-weight:550; color:var(--ink2); cursor:pointer; }
+  .tabs button.act { background:#fff; color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.12); }
+  /* tarjetas */
+  .card { background:var(--card); border-radius:var(--r); box-shadow:0 1px 0 rgba(0,0,0,.07), 0 0 0 1px rgba(0,0,0,.04); padding:18px; margin-bottom:14px; }
+  .card h2 { margin:0 0 4px; font-size:14px; font-weight:650; }
+  .card .desc { color:var(--ink2); margin:0 0 14px; }
+  .sec { display:grid; grid-template-columns:260px 1fr; gap:22px; margin-bottom:18px; }
+  .sec > .info h3 { margin:2px 0 4px; font-size:14px; font-weight:650; }
+  .sec > .info p { margin:0; color:var(--ink2); }
+  .step { display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--green-d); color:#fff; font-size:12px; font-weight:700; margin-right:6px; }
+  @media (max-width:820px) { .sec { grid-template-columns:1fr; gap:8px; } }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; } @media (max-width:640px) { .grid2 { grid-template-columns:1fr; } }
+  .divider { height:1px; background:var(--line); margin:14px -18px; }
+  /* formularios */
+  label.f { display:block; font-size:12px; color:var(--ink2); margin-bottom:5px; font-weight:500; }
+  input[type=text], input[type=password], input[type=number], select { width:100%; height:34px; padding:0 10px; border:1px solid #8a8a8a66; border-radius:8px; font:inherit; background:#fff; color:var(--ink); }
+  input:focus, select:focus { outline:2px solid #005bd3; outline-offset:0; border-color:transparent; }
+  .help { color:var(--mute); font-size:12px; margin-top:4px; }
+  /* interruptor */
+  .sw { display:flex; align-items:flex-start; gap:12px; padding:10px 0; cursor:pointer; }
+  .sw + .sw { border-top:1px solid var(--soft); }
+  .sw input { display:none; }
+  .sw .t { flex:0 0 36px; height:20px; border-radius:99px; background:#c9c9c9; position:relative; transition:.15s; margin-top:1px; }
+  .sw .t::after { content:""; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:#fff; transition:.15s; box-shadow:0 1px 2px rgba(0,0,0,.25); }
+  .sw input:checked + .t { background:var(--green); } .sw input:checked + .t::after { left:18px; }
+  .sw .l b { display:block; font-weight:550; } .sw .l span { color:var(--ink2); font-size:12px; }
+  /* botones */
+  .btn { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 14px; border-radius:8px; border:0; font:inherit; font-weight:600; cursor:pointer; background:#303030; color:#fff; box-shadow:inset 0 -1px 0 rgba(0,0,0,.4); }
+  .btn:hover { background:#1a1a1a; }
+  .btn.sec2 { background:#fff; color:var(--ink); box-shadow:0 0 0 1px #d4d4d4, 0 1px 0 #d4d4d4; } .btn.sec2:hover { background:var(--soft); }
+  .btn.green { background:var(--green); } .btn.green:hover { background:#15803d; }
+  .btn.red { background:var(--red); }
+  .btn.plain { background:transparent; color:var(--blue); box-shadow:none; padding:0 6px; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .seg { display:inline-flex; border:1px solid #d4d4d4; border-radius:8px; overflow:hidden; }
+  .seg button { border:0; background:#fff; padding:7px 12px; font:inherit; cursor:pointer; color:var(--ink2); }
+  .seg button + button { border-left:1px solid #d4d4d4; }
+  .seg button.act { background:var(--green-d); color:#fff; font-weight:600; }
+  /* KPIs y tablas */
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:10px; }
+  .kpi { background:var(--soft); border-radius:10px; padding:12px; }
+  .kpi b { display:block; font-size:22px; font-weight:650; font-variant-numeric:tabular-nums; } .kpi span { color:var(--ink2); font-size:12px; }
+  .kpi.hl { background:var(--green-l); }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; font-weight:550; color:var(--ink2); font-size:12px; padding:8px 10px; background:var(--soft); border-bottom:1px solid var(--line); white-space:nowrap; }
+  td { padding:9px 10px; border-bottom:1px solid var(--soft); white-space:nowrap; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  tr.click { cursor:pointer; } tr.click:hover td { background:#fafafa; }
+  .tbl { border:1px solid var(--line); border-radius:10px; overflow:auto; }
+  .up { color:#0c5132; font-weight:600; } .down { color:var(--red); font-weight:600; }
+  .muted { color:var(--mute); }
+  pre { background:#1a1a1a; color:#e3e3e3; padding:12px; border-radius:8px; font-size:12px; max-height:280px; overflow:auto; white-space:pre-wrap; margin:0; }
+  /* reglas dinámicas */
+  .rule { display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap; } .rule select { width:140px; } .rule input { width:80px; }
+  .rule span { color:var(--ink2); }
+  .frule { display:grid; grid-template-columns:1fr 150px 1fr 32px; gap:8px; margin-bottom:8px; }
+  .x { width:32px; height:32px; border:0; border-radius:8px; background:transparent; cursor:pointer; color:var(--mute); font-size:18px; } .x:hover { background:var(--red-l); color:var(--red); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .chip { background:#e3e3e3; border-radius:6px; padding:2px 4px 2px 8px; display:inline-flex; align-items:center; gap:4px; font-size:12px; }
+  .chip button { border:0; background:transparent; cursor:pointer; color:var(--ink2); font-size:14px; line-height:1; }
+  .checks { display:flex; gap:18px; flex-wrap:wrap; } .checks label { display:flex; align-items:center; gap:6px; cursor:pointer; }
+  .banner { border-radius:10px; padding:12px 14px; margin-bottom:14px; display:flex; gap:10px; align-items:flex-start; }
+  .banner.warn { background:var(--amber-l); color:#4f3a00; } .banner.bad { background:var(--red-l); color:#5e0614; } .banner.ok { background:var(--green-l); color:#0c3e24; } .banner.info { background:#eaf4ff; color:#00305e; }
+  .example { background:var(--soft); border-radius:8px; padding:10px 12px; font-size:12px; color:var(--ink2); margin-top:10px; }
+  .example code { background:#fff; border:1px solid var(--line); border-radius:4px; padding:0 4px; color:var(--ink); }
+  /* barra de guardado */
+  .savebar { position:fixed; left:0; right:0; bottom:0; background:#1a1a1a; color:#fff; padding:12px 20px; display:none; align-items:center; gap:10px; z-index:10; box-shadow:0 -4px 16px rgba(0,0,0,.2); }
+  .savebar.show { display:flex; }
+  .savebar .grow { flex:1; font-weight:550; }
+  .savebar .btn.sec2 { background:#3a3a3a; color:#fff; box-shadow:none; }
+  .empty { text-align:center; padding:28px; color:var(--ink2); }
+  .checklist div { display:flex; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid var(--soft); }
+  .checklist i { font-style:normal; width:20px; height:20px; border-radius:50%; display:inline-grid; place-items:center; font-size:12px; background:#e3e3e3; color:#616161; }
+  .checklist i.ok { background:var(--green); color:#fff; }
+  .toast { position:fixed; bottom:76px; left:50%; transform:translateX(-50%); background:#1a1a1a; color:#fff; padding:10px 16px; border-radius:10px; font-weight:550; display:none; z-index:20; }
+  .toast.bad { background:var(--red); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <img alt="" src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%20width%3D%22512%22%20height%3D%22512%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%22%20stop-color%3D%22%2314532d%22/%3E%20%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230b2e1a%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22arc%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%22%20stop-color%3D%22%234ade80%22/%3E%20%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2316a34a%22/%3E%20%3C/linearGradient%3E%20%3C/defs%3E%20%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22url%28%23bg%29%22/%3E%20%3C%21--%20flechas%20de%20sincronizaci%C3%B3n%20--%3E%20%3Cpath%20d%3D%22M256%20104a152%20152%200%200%201%20140%2092%22%20fill%3D%22none%22%20stroke%3D%22url%28%23arc%29%22%20stroke-width%3D%2234%22%20stroke-linecap%3D%22round%22/%3E%20%3Cpath%20d%3D%22M424%20168l-22%2070-62-38z%22%20fill%3D%22%234ade80%22/%3E%20%3Cpath%20d%3D%22M256%20408a152%20152%200%200%201-140-92%22%20fill%3D%22none%22%20stroke%3D%22url%28%23arc%29%22%20stroke-width%3D%2234%22%20stroke-linecap%3D%22round%22/%3E%20%3Cpath%20d%3D%22M88%20344l22-70%2062%2038z%22%20fill%3D%22%2316a34a%22/%3E%20%3Cpath%20d%3D%22M104%20256a152%20152%200%200%201%2044-107%22%20fill%3D%22none%22%20stroke%3D%22%2386efac%22%20stroke-opacity%3D%22.35%22%20stroke-width%3D%2214%22%20stroke-linecap%3D%22round%22/%3E%20%3Cpath%20d%3D%22M408%20256a152%20152%200%200%201-44%20107%22%20fill%3D%22none%22%20stroke%3D%22%2386efac%22%20stroke-opacity%3D%22.35%22%20stroke-width%3D%2214%22%20stroke-linecap%3D%22round%22/%3E%20%3C%21--%20caja%20de%20inventario%20--%3E%20%3Cpath%20d%3D%22M256%20170l86%2044v96l-86%2044-86-44v-96z%22%20fill%3D%22%23f8fafc%22/%3E%20%3Cpath%20d%3D%22M256%20170l86%2044-86%2044-86-44z%22%20fill%3D%22%23ffffff%22/%3E%20%3Cpath%20d%3D%22M256%20258v96l-86-44v-96z%22%20fill%3D%22%23dcfce7%22/%3E%20%3Cpath%20d%3D%22M256%20258v96l86-44v-96z%22%20fill%3D%22%23bbf7d0%22/%3E%20%3Cpath%20d%3D%22M213%20192l86%2044v34l-20%2010v-34l-86-44z%22%20fill%3D%22%2316a34a%22%20opacity%3D%22.85%22/%3E%20%3C/svg%3E">
+    <div>
+      <h1>Survivorhand Sync</h1>
+      <div class="sub">Inventario de BRK → Shopify, automático</div>
+    </div>
+    <div class="grow"></div>
+    <span id="pillAuto" class="pill">…</span>
+    <span id="pillMode" class="pill">…</span>
+  </div>
+
+  <div id="setup" class="card" style="display:none">
+    <h2>Conectar la app</h2>
+    <p class="desc">Pega el <b>Client secret</b> de la app (dev.shopify.com/dashboard → Survivorhand Sync → botón de copiar junto a "Client secret").</p>
+    <div class="row"><input type="password" id="bootSecret" placeholder="Client secret" style="max-width:420px" autocomplete="new-password"><button class="btn" id="btnBoot">Conectar</button></div>
+  </div>
+
+  <div id="app" style="display:none">
+    <div class="tabs" id="tabs">
+      <button data-v="resumen" class="act">Resumen</button>
+      <button data-v="reglas">Reglas</button>
+      <button data-v="historial">Historial</button>
+      <button data-v="fuera">Fuera de BRK</button>
+      <button data-v="reportes">Reportes</button><button data-v="conexion">Conexión</button>
+    </div>
+
+    <!-- RESUMEN -->
+    <section id="v-resumen">
+      <div id="setupBanner"></div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between; align-items:flex-start">
+          <div>
+            <h2>Sincronización automática</h2>
+            <p class="desc" id="nextRun" style="margin:0">…</p>
+          </div>
+          <label class="sw" style="padding:0"><input type="checkbox" id="qEnabled"><span class="t"></span><span class="l"><b id="qEnabledTxt">Apagada</b></span></label>
+        </div>
+        <div class="divider"></div>
+        <div class="grid2">
+          <div>
+            <label class="f">Cuando corra sola</label>
+            <div class="seg" id="qMode">
+              <button data-v="1">Solo vista previa</button>
+              <button data-v="0">Aplicar en Shopify</button>
+            </div>
+            <div class="help">Vista previa calcula los cambios y espera a que tú los apruebes.</div>
+          </div>
+          <div>
+            <label class="f">Cada cuánto</label>
+            <select id="qEvery" style="max-width:200px">
+              <option value="1">Cada hora</option><option value="2">Cada 2 horas</option><option value="3">Cada 3 horas</option>
+              <option value="4">Cada 4 horas</option><option value="6">Cada 6 horas</option><option value="8">Cada 8 horas</option>
+              <option value="12">Cada 12 horas</option><option value="24">Una vez al día</option>
+            </select>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="row">
+          <button class="btn" id="btnPrev">Ejecutar vista previa</button>
+          <button class="btn sec2" id="btnLive">Ejecutar y aplicar ahora</button>
+        </div>
+      </div>
+      <div class="card" id="lastCard">
+        <div class="row" style="justify-content:space-between"><h2>Última corrida</h2><button class="btn plain" id="lastOpen">Ver detalle →</button></div>
+        <div id="lastBody" class="empty">Todavía no hay corridas.</div>
+      </div>
+    </section>
+
+    <!-- REGLAS -->
+    <section id="v-reglas" style="display:none">
+      <div class="sec">
+        <div class="info"><h3><span class="step">1</span>Coincidencia</h3><p>Cómo se encuentra cada producto de Shopify en el archivo de BRK.</p></div>
+        <div class="card">
+          <div class="grid2">
+            <div><label class="f">Campo en Shopify</label>
+              <select id="rStoreField"><option value="sku">SKU de la variante</option><option value="barcode">Código de barras (UPC)</option></select></div>
+            <div><label class="f">Columna del archivo BRK</label><select id="rFeedKey"></select></div>
+          </div>
+          <div class="divider"></div>
+          <label class="sw"><input type="checkbox" id="rFirstWord"><span class="t"></span><span class="l"><b>Usar solo la primera palabra del SKU de Shopify</b><span>Ej.: <code>KLRXT21XP (40364)</code> se busca como <code>KLRXT21XP</code></span></span></label>
+          <label class="sw"><input type="checkbox" id="rCase"><span class="t"></span><span class="l"><b>Distinguir mayúsculas y minúsculas</b><span>Apagado: <code>abc12</code> y <code>ABC12</code> son el mismo producto</span></span></label>
+          <label class="sw"><input type="checkbox" id="rDup"><span class="t"></span><span class="l"><b>Actualizar todos los productos con el mismo SKU</b><span>Apagado: si el SKU está repetido en Shopify, solo se actualiza el primero</span></span></label>
+          <div class="divider"></div>
+          <div class="grid2">
+            <div><label class="f">Quitar de Shopify (prefijo o sufijo)</label><input type="text" id="rStoreStrip" placeholder="Ej.: SH-"></div>
+            <div class="grid2">
+              <div><label class="f">Quitar prefijo del archivo</label><input type="text" id="rFeedPre"></div>
+              <div><label class="f">Quitar sufijo del archivo</label><input type="text" id="rFeedPost"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="info"><h3><span class="step">2</span>Cantidad</h3><p>Qué columna se usa como stock y cómo se ajusta antes de mandarla a Shopify.</p></div>
+        <div class="card">
+          <div class="grid2">
+            <div><label class="f">Columna de cantidad</label><select id="rQtyCol"></select><div class="help">"8+" se toma como 8.</div></div>
+            <div><label class="f">Ubicación de Shopify</label><select id="rLoc"></select></div>
+          </div>
+          <label class="sw"><input type="checkbox" id="rSkipBlank"><span class="t"></span><span class="l"><b>No tocar si la cantidad viene vacía</b><span>Encendido: se deja como está. Apagado: se pone en 0.</span></span></label>
+          <div class="divider"></div>
+          <label class="f">Reglas de cantidad <span class="muted">(se aplica la primera que cumpla)</span></label>
+          <div id="qRules"></div>
+          <button class="btn sec2" id="addQRule">+ Agregar regla</button>
+          <div class="divider"></div>
+          <div class="grid2">
+            <div><label class="f">Máximo a publicar</label><input type="number" id="rMax" min="0" placeholder="Sin máximo"><div class="help">Nunca mostrar más de esta cantidad.</div></div>
+            <div><label class="f">Colchón (restar)</label><input type="number" id="rBuffer" min="0"><div class="help">Se resta de la cantidad de BRK para evitar sobreventas.</div></div>
+          </div>
+          <div class="example" id="qExample"></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="info"><h3><span class="step">3</span>Filtros</h3><p>Qué productos de Shopify y qué filas del archivo entran en la sincronización.</p></div>
+        <div class="card">
+          <label class="f">Productos de Shopify con estado</label>
+          <div class="checks" id="rStatuses">
+            <label><input type="checkbox" value="ACTIVE"> Activo</label>
+            <label><input type="checkbox" value="DRAFT"> Borrador</label>
+            <label><input type="checkbox" value="ARCHIVED"> Archivado</label>
+          </div>
+          <label class="sw"><input type="checkbox" id="rTracked"><span class="t"></span><span class="l"><b>Solo variantes con "rastrear cantidad" activo</b></span></label>
+          <div class="divider"></div>
+          <label class="f">No tocar SKUs que contengan</label>
+          <div class="row"><input type="text" id="exclIn" placeholder="Ej.: CPAS y Enter" style="max-width:280px"><button class="btn sec2" id="exclAdd">Agregar</button></div>
+          <div class="chips" id="exclChips"></div>
+          <div class="divider"></div>
+          <label class="f">Filtros del archivo BRK <span class="muted">(varias opciones separadas por coma)</span></label>
+          <div id="fRules"></div>
+          <button class="btn sec2" id="addFRule">+ Agregar filtro</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="info"><h3><span class="step">4</span>Avanzado</h3><p>Qué hacer con productos que no están en el archivo y cuándo publicar o esconder productos.</p></div>
+        <div class="card">
+          <label class="sw"><input type="checkbox" id="rZero"><span class="t"></span><span class="l"><b>Poner en 0 lo que no está en el archivo</b><span>Evita vender productos que BRK ya no tiene en su lista</span></span></label>
+          <label class="sw"><input type="checkbox" id="rTrack"><span class="t"></span><span class="l"><b>Activar "rastrear cantidad" donde esté apagado</b><span>Sin rastreo, Shopify vende aunque el stock esté en 0</span></span></label>
+          <div class="divider"></div>
+          <div class="grid2">
+            <div><label class="f">Si un producto vuelve a tener stock</label>
+              <select id="rPub"><option value="none">No hacer nada</option><option value="active">Volver a activarlo (solo los que ocultó la app)</option></select></div>
+            <div><label class="f">Si un producto queda sin stock</label>
+              <select id="rUnpub"><option value="none">No hacer nada (queda visible en 0)</option><option value="draft">Ocultarlo: pasar a Borrador</option><option value="archived">Archivarlo</option></select></div>
+          </div>
+          <div class="divider"></div>
+          <label class="sw"><input type="checkbox" id="rDel"><span class="t"></span><span class="l"><b>Eliminar automáticamente los productos que ya no están en el archivo de BRK</b><span>Solo productos cuyas variantes desaparecieron todas del archivo. También puedes eliminarlos a mano en la pestaña "Fuera de BRK".</span></span></label>
+          <div class="grid2">
+            <div><label class="f">Eliminar después de (días fuera del archivo)</label><input type="number" id="rDelDays" min="1" max="60"><div class="help">Margen por si BRK los saca un día por error.</div></div>
+            <div><label class="f">Máximo a eliminar por corrida (seguridad)</label><input type="number" id="rDelMax" min="1"><div class="help">Si son más, no elimina nada y avisa.</div></div>
+          </div>
+          <div class="help">Los productos que oculta la app quedan con la etiqueta <code>oculto-por-sync</code>. Solo esos se vuelven a activar solos; los borradores que hace tu equipo a mano no se tocan.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORIAL -->
+    <section id="v-historial" style="display:none">
+      <div id="runList" class="card">
+        <h2 style="margin-bottom:12px">Corridas</h2>
+        <div class="tbl"><table>
+          <thead><tr><th>#</th><th>Fecha</th><th>Tipo</th><th>Estado</th><th class="n">Claves BRK</th><th class="n">Variantes</th><th class="n">Coinciden</th><th class="n">No en archivo</th><th class="n">Cambios</th><th class="n">Aplicados</th><th class="n">Errores</th></tr></thead>
+          <tbody id="runsBody"></tbody>
+        </table></div>
+      </div>
+      <div id="runDetail" style="display:none">
+        <button class="btn plain" id="backRuns" style="margin-bottom:8px">← Todas las corridas</button>
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <h2 id="dTitle" style="margin:0"></h2>
+            <div class="row">
+              <button class="btn green" id="btnApply" style="display:none">Aplicar estos cambios en Shopify</button>
+              <button class="btn" id="btnRetry" style="display:none" onclick="runNow(true)">Reintentar vista previa</button>
+              <button class="btn sec2" id="btnCancel" style="display:none">Cancelar</button>
+            </div>
+          </div>
+          <div id="dErr"></div>
+          <div class="kpis" id="dKpis" style="margin-top:14px"></div>
+          <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">Registro técnico</summary><pre id="dLog" style="margin-top:8px"></pre></details>
+        </div>
+        <div class="card">
+          <div class="row" style="margin-bottom:12px">
+            <select id="fReason" style="width:auto">
+              <option value="">Todos los cambios</option>
+              <option value="feed">Cambian por el archivo BRK</option>
+              <option value="no_en_feed">No están en el archivo → 0</option>
+              <option value="track">Activar rastreo</option>
+              <option value="delete">Eliminados</option>
+              <option value="status">Cambios de estado</option>
+              <option value="err">Solo con error</option>
+            </select>
+            <input type="text" id="fSku" placeholder="Buscar SKU" style="width:200px">
+            <span class="muted" id="cCount"></span>
+            <span style="flex:1"></span>
+            <button class="btn sec2" id="pPrev">‹</button><button class="btn sec2" id="pNext">›</button>
+          </div>
+          <div class="tbl"><table>
+            <thead><tr><th>SKU</th><th>Producto</th><th class="n">Antes</th><th class="n">Después</th><th>Motivo</th><th>Estado</th></tr></thead>
+            <tbody id="chBody"></tbody>
+          </table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FUERA DE BRK -->
+    <section id="v-fuera" style="display:none">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <div><h2>Productos que ya no están en el archivo de BRK</h2>
+          <p class="desc" style="margin:0" id="mInfo">…</p></div>
+          <div class="row">
+            <button class="btn sec2" id="mAll">Seleccionar todos</button>
+            <button class="btn red" id="mDel" disabled>Eliminar seleccionados</button>
+          </div>
+        </div>
+        <div class="banner warn" style="margin-top:12px"><span>Eliminar es <b>permanente</b>: se borran de Shopify con fotos, descripción y URL. No se puede deshacer.</span></div>
+        <div class="tbl"><table>
+          <thead><tr><th style="width:30px"><input type="checkbox" id="mChkAll"></th><th>SKU</th><th>Producto</th><th>Fuera del archivo desde</th><th>Se elimina solo</th></tr></thead>
+          <tbody id="mBody"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- CONEXIÓN -->
+    <section id="v-reportes" style="display:none">
+<style>
+#v-reportes .rp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#v-reportes .rp-head>div{min-width:0;flex:1 1 260px}
+#v-reportes #rpEd>.rp-head{flex-wrap:nowrap}
+#v-reportes #rpEd>.rp-head>div{flex:1 1 auto}
+#v-reportes .rp-list{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#v-reportes .rp-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);background:#fff}
+#v-reportes .rp-item:first-child{border-top:0}
+#v-reportes .rp-main{flex:1 1 auto;min-width:0}
+#v-reportes .rp-name{display:flex;align-items:center;gap:8px;min-width:0;font-weight:600}
+#v-reportes .rp-name span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-reportes .rp-name .pill{flex:none;padding:1px 8px;font-size:11px}
+#v-reportes .rp-meta{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-reportes .rp-act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none}
+#v-reportes .rp-del.armed{background:var(--red);color:#fff;box-shadow:none}
+#v-reportes .rp-bar{display:none;height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:14px}
+#v-reportes .rp-bar>div{height:100%;width:0;background:var(--green);transition:width .3s}
+#v-reportes .rp-msg{margin:10px 0 0;color:var(--ink2);overflow-wrap:anywhere}
+#v-reportes .rp-msg:empty{display:none}
+#v-reportes .rp-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:16px}
+#v-reportes .rp-f{min-width:0}
+#v-reportes .rp-wide{grid-column:1/-1}
+#v-reportes .rp-f .seg{display:flex;width:100%;max-width:340px}
+#v-reportes .rp-f .seg button{flex:1 1 0;min-width:0;padding:7px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-reportes .rp-chips{display:flex;gap:6px;flex-wrap:wrap}
+#v-reportes .rp-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid #d4d4d4;border-radius:99px;cursor:pointer;user-select:none;font-size:12px;background:#fff}
+#v-reportes .rp-chip input{position:absolute;opacity:0;pointer-events:none}
+#v-reportes .rp-chip.on{background:var(--green-l);border-color:var(--green);color:var(--green-d);font-weight:600}
+#v-reportes .rp-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+#v-reportes .rp-pane{border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-width:0;background:#fff;overflow:hidden}
+#v-reportes .rp-pane-h{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:6px 12px;border-bottom:1px solid var(--line);background:var(--soft)}
+#v-reportes .rp-pane-h b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-reportes .rp-search{padding:10px 12px;border-bottom:1px solid var(--line)}
+#v-reportes .rp-scroll{height:400px;overflow:auto;padding:4px 6px 8px;overscroll-behavior:contain}
+#v-reportes .rp-gh{position:sticky;top:-4px;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 8px 4px;background:#fff;font-size:11px;font-weight:650;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+#v-reportes .rp-gh .btn.plain{height:22px;font-size:11px;text-transform:none;letter-spacing:0}
+#v-reportes .rp-opt{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;cursor:pointer;min-width:0}
+#v-reportes .rp-opt:hover{background:var(--soft)}
+#v-reportes .rp-opt input{flex:none;width:16px;height:16px;margin:0;accent-color:var(--green-d)}
+#v-reportes .rp-txt{min-width:0;flex:1}
+#v-reportes .rp-l{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-reportes .rp-k{display:block;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-reportes .rp-hint{padding:8px 12px 0;font-size:12px;color:var(--mute)}
+#v-reportes .rp-sel{display:flex;align-items:center;gap:6px;padding:5px 4px 5px 2px;border:1px solid var(--line);border-radius:8px;margin:6px 0 0;background:#fff;min-width:0}
+#v-reportes .rp-sel.drag{opacity:.35}
+#v-reportes .rp-sel.over{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+#v-reportes .rp-grip{flex:none;cursor:grab;color:var(--mute);padding:0 4px;user-select:none;font-size:14px;line-height:1}
+#v-reportes .rp-num{flex:none;min-width:22px;text-align:right;color:var(--mute);font-size:11px;font-variant-numeric:tabular-nums}
+#v-reportes .rp-mv{flex:none;width:28px;height:28px;border:0;background:transparent;border-radius:6px;cursor:pointer;color:var(--ink2);font-size:13px}
+#v-reportes .rp-mv:hover{background:var(--soft)}
+#v-reportes .rp-mv:disabled{opacity:.25;cursor:default;background:transparent}
+#v-reportes .rp-mv.rm:hover{background:var(--red-l);color:var(--red)}
+#v-reportes .rp-empty{padding:36px 12px;text-align:center;color:var(--mute)}
+#v-reportes .rp-prev-h{margin:16px 0 6px;font-size:12px;font-weight:550;color:var(--ink2)}
+#v-reportes .rp-prev{max-height:96px}
+#v-reportes .rp-prev th{max-width:220px;overflow:hidden;text-overflow:ellipsis}
+#v-reportes .rp-prev td{color:var(--mute)}
+#v-reportes .rp-foot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:16px}
+@media (max-width:760px){#v-reportes .rp-cols{grid-template-columns:minmax(0,1fr)}#v-reportes .rp-scroll{height:320px}}
+@media (max-width:640px){#v-reportes .rp-item{flex-direction:column;align-items:stretch;gap:8px}#v-reportes .rp-act{justify-content:flex-start}#v-reportes .rp-act .btn{padding:0 10px}#v-reportes .rp-foot .btn{flex:1 1 auto;justify-content:center}}
+</style>
+  <div class="card">
+    <div class="rp-head">
+      <div>
+        <h2>Reportes de inventario</h2>
+        <p class="desc">Descarga el inventario de Shopify con las columnas que tú elijas. Guarda cada reporte para bajarlo cuando lo necesites.</p>
+      </div>
+      <button id="rpNew" class="btn">+ Nuevo reporte</button>
+    </div>
+    <div class="rp-list" id="rpList"><div class="rp-empty">Cargando reportes…</div></div>
+    <div class="rp-bar" id="rpBar"><div id="rpBarIn"></div></div>
+    <p class="rp-msg" id="rpMsg"></p>
+    <div class="row" style="margin-top:8px"><button id="rpAgain" class="btn sec2" style="display:none">Descargar otra vez</button></div>
+  </div>
+
+  <div class="card" id="rpEd" style="display:none">
+    <div class="rp-head">
+      <div>
+        <h2 id="rpEdTitle">Nuevo reporte</h2>
+        <p class="desc">Marca las columnas que quieres, ordénalas y guarda el reporte.</p>
+      </div>
+      <button class="x" id="rpClose" title="Cerrar">×</button>
+    </div>
+    <div class="rp-form">
+      <div class="rp-f rp-wide">
+        <label class="f" for="rpName">Nombre del reporte</label>
+        <input type="text" id="rpName" maxlength="80" placeholder="Ej: Precios y cantidades">
+      </div>
+      <div class="rp-f">
+        <label class="f">Formato</label>
+        <div class="seg" id="rpFormat"><button type="button" data-f="sku">Una fila por SKU</button><button type="button" data-f="shopify">Formato Shopify</button></div>
+        <div class="help" id="rpFormatHelp"></div>
+      </div>
+      <div class="rp-f">
+        <label class="f">Estado del producto</label>
+        <div class="rp-chips" id="rpStatus">
+          <label class="rp-chip" data-s="ACTIVE"><input type="checkbox">Activo</label>
+          <label class="rp-chip" data-s="DRAFT"><input type="checkbox">Borrador</label>
+          <label class="rp-chip" data-s="ARCHIVED"><input type="checkbox">Archivado</label>
+        </div>
+      </div>
+      <div class="rp-f">
+        <label class="f">Inventario</label>
+        <div class="seg" id="rpStock"><button type="button" data-s="all">Todos</button><button type="button" data-s="in">Con stock</button><button type="button" data-s="out">Sin stock</button></div>
+      </div>
+      <div class="rp-f">
+        <label class="f" for="rpVendor">Marca contiene</label>
+        <input type="text" id="rpVendor" placeholder="Ej: Buck, Gerber (vacío = todas)">
+      </div>
+      <div class="rp-f">
+        <label class="f" for="rpSku">SKU contiene</label>
+        <input type="text" id="rpSku" placeholder="Ej: CPAS (vacío = todos)">
+      </div>
+    </div>
+    <div class="rp-cols">
+      <div class="rp-pane">
+        <div class="rp-pane-h"><b>Columnas disponibles</b><span class="muted" id="rpAvailN"></span></div>
+        <div class="rp-search"><input type="text" id="rpSearch" placeholder="Buscar columna…"></div>
+        <div class="rp-scroll" id="rpAvail"></div>
+      </div>
+      <div class="rp-pane">
+        <div class="rp-pane-h"><b id="rpSelN">Columnas del reporte</b><button type="button" class="btn plain" id="rpClear">Quitar todas</button></div>
+        <div class="rp-hint">Arrastra ⠿ para ordenar o usa las flechas.</div>
+        <div class="rp-scroll" id="rpSel"></div>
+      </div>
+    </div>
+    <div class="rp-prev-h">Vista previa de encabezados</div>
+    <div class="tbl rp-prev"><table><thead><tr id="rpPrev"></tr></thead><tbody><tr id="rpPrevB"></tr></tbody></table></div>
+    <div class="rp-foot">
+      <button type="button" class="btn sec2" id="rpCancel">Cancelar</button>
+      <button type="button" class="btn sec2" id="rpSave">Guardar</button>
+      <button type="button" class="btn" id="rpSaveDl">Guardar y descargar</button>
+    </div>
+  </div>
+</section>
+
+<section id="v-conexion" style="display:none">
+      <div class="sec">
+        <div class="info"><h3>FTP de BRK</h3><p>De aquí se descarga el archivo de inventario en cada corrida.</p></div>
+        <div class="card">
+          <div class="grid2">
+            <div><label class="f">Servidor</label><input type="text" id="cHost"></div>
+            <div><label class="f">Puerto</label><input type="number" id="cPort"></div>
+            <div><label class="f">Usuario</label><input type="text" id="cUser"></div>
+            <div><label class="f">Archivo</label><input type="text" id="cFile"></div>
+            <div><label class="f">Contraseña <span id="okPass"></span></label><input type="password" id="kPass" placeholder="Escribe para cambiarla" autocomplete="new-password"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="info"><h3>Shopify</h3><p>App Survivorhand Sync instalada en tu tienda.</p></div>
+        <div class="card">
+          <div id="shopState"></div>
+          <div class="grid2" style="margin-top:12px">
+            <div><label class="f">Client secret <span id="okSec"></span></label><input type="password" id="kSec" placeholder="Solo si lo cambiaste en el Dev Dashboard" autocomplete="new-password"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="info"><h3>Probar</h3><p>Baja el archivo y se conecta a Shopify sin cambiar nada.</p></div>
+        <div class="card">
+          <button class="btn" id="btnTest">Probar conexión</button>
+          <div id="testOut" style="margin-top:12px"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="savebar" id="savebar"><span class="grow">Cambios sin guardar</span><button class="btn sec2" id="btnDiscard">Descartar</button><button class="btn green" id="btnSave">Guardar</button></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const URL_FN = "https://rydozqmsujpkfvrgovok.supabase.co/functions/v1/sync";
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => n == null ? "–" : Number(n).toLocaleString("es-CO");
+const fdate = (s) => s ? new Date(s).toLocaleString("es-CO", { timeZone: "America/Bogota", dateStyle: "medium", timeStyle: "short" }) : "–";
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+const ST = { queued: ["En cola", "info"], bulk: ["Leyendo Shopify", "info"], apply: ["Aplicando", "info"], preview: ["Vista previa lista", "warn"], done: ["Terminada", "ok"], error: ["Error", "bad"], cancelado: ["Cancelada", ""] };
+const RS = { fuera_del_archivo: "Ya no está en BRK", rastreo: "Rastreo apagado", con_stock: "Volvió a tener stock", sin_stock: "Se quedó sin stock", feed: "Archivo BRK", no_en_feed: "No está en el archivo", con_stock: "Volvió a tener stock", sin_stock: "Quedó sin stock" };
+const SN = { ACTIVE: "Activo", DRAFT: "Borrador", ARCHIVED: "Archivado" };
+let S = null, rules = null, rulesOrig = "", connOrig = "", state = { runId: null, offset: 0 };
+
+async function api(action, extra = {}) {
+  const r = await fetch(URL_FN, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + await shopify.idToken() }, body: JSON.stringify({ action, ...extra }) });
+  const j = await r.json().catch(() => ({ error: "Respuesta inválida del servidor" }));
+  if (!r.ok || j.error) throw new Error(j.error || ("HTTP " + r.status));
+  return j;
+}
+function toast(msg, bad = false) {
+  try { shopify.toast.show(msg, { isError: bad }); return; } catch (e) {}
+  const t = $("toast"); t.textContent = msg; t.className = "toast" + (bad ? " bad" : ""); t.style.display = "block";
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = "none"), 4000);
+}
+const pill = (txt, cls) => `<span class="pill ${cls}"><span class="dot"></span>${txt}</span>`;
+
+// ---------- pestañas ----------
+function show(v) {
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("act", b.dataset.v === v));
+  ["resumen", "reglas", "historial", "fuera", "reportes", "conexion"].forEach((x) => ($("v-" + x).style.display = x === v ? "" : "none"));
+  if (v === "historial" && !state.runId) { $("runList").style.display = ""; $("runDetail").style.display = "none"; }
+}
+document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => { if (b.dataset.v === "historial") state.runId = null; show(b.dataset.v); if (b.dataset.v === "fuera") loadMissing(); }));
+
+// ---------- estado general ----------
+async function loadStatus(first = false) {
+  const s = await api("status");
+  if (s.needs_secret) { $("setup").style.display = ""; $("app").style.display = "none"; return; }
+  $("setup").style.display = "none"; $("app").style.display = "";
+  S = s;
+  const c = s.config;
+  $("pillAuto").outerHTML = `<span id="pillAuto" class="pill ${c.enabled ? "ok" : ""}"><span class="dot"></span>${c.enabled ? "Automático encendido" : "Automático apagado"}</span>`;
+  $("pillMode").outerHTML = `<span id="pillMode" class="pill ${c.dry_run ? "warn" : "info"}"><span class="dot"></span>${c.dry_run ? "Solo vista previa" : "Aplica en Shopify"}</span>`;
+  $("qEnabled").checked = c.enabled; $("qEnabledTxt").textContent = c.enabled ? "Encendida" : "Apagada";
+  document.querySelectorAll("#qMode button").forEach((b) => b.classList.toggle("act", (b.dataset.v === "1") === c.dry_run));
+  $("qEvery").value = String(c.interval_hours);
+  $("nextRun").textContent = c.enabled ? `Próxima corrida: ${fdate(c.next_run)}` + (c.last_tick ? ` · último chequeo ${fdate(c.last_tick)}` : "") : "Apagada. Puedes correrla a mano cuando quieras.";
+  // checklist
+  const items = [["Contraseña del FTP de BRK", s.creds.ftp_password], ["App conectada a Shopify", s.creds.shopify_client_secret], ["Primera vista previa revisada", (s.runs || []).some((r) => r.status === "preview" || r.status === "done")]];
+  $("setupBanner").innerHTML = items.every((i) => i[1]) ? "" : `<div class="card"><h2>Para empezar</h2><div class="checklist">${items.map(([t, ok]) => `<div><i class="${ok ? "ok" : ""}">${ok ? "✓" : ""}</i>${t}</div>`).join("")}</div></div>`;
+  renderLast(s.runs?.[0]);
+  const busy = (s.runs || []).some((r) => ["queued", "bulk", "apply"].includes(r.status));
+  $("btnPrev").disabled = busy; $("btnLive").disabled = busy;
+  $("btnPrev").textContent = busy ? "Corrida en proceso…" : "Ejecutar vista previa";
+  renderRuns(s.runs || []);
+  if (first || !rules) { rules = structuredClone(c.rules); rulesOrig = JSON.stringify({ r: rules, loc: c.location_name }); fillRules(); fillConn(); }
+  $("okPass").innerHTML = s.creds.ftp_password ? pill("guardada", "ok") : pill("falta", "bad");
+  $("okSec").innerHTML = s.creds.shopify_client_secret ? pill("conectado", "ok") : pill("falta", "bad");
+  $("shopState").innerHTML = s.creds.shopify_client_secret ? `<div class="banner ok">✓ Conectada a la tienda <b>${esc(c.shop)}</b> · ubicación <b>${esc(c.location_name)}</b></div>` : `<div class="banner bad">Falta el Client secret</div>`;
+}
+function renderLast(r) {
+  if (!r) { $("lastBody").className = "empty"; $("lastBody").innerHTML = "Todavía no hay corridas. Dale <b>Ejecutar vista previa</b> para ver qué cambiaría."; $("lastOpen").style.display = "none"; return; }
+  $("lastOpen").style.display = ""; $("lastOpen").onclick = () => openRun(r.id);
+  const [t, cls] = ST[r.status] || [r.status, ""];
+  $("lastBody").className = "";
+  $("lastBody").innerHTML = `<div class="row" style="margin:6px 0 12px">${pill(t, cls)}<span class="muted">#${r.id} · ${fdate(r.created_at)} · ${r.trigger === "auto" ? "automática" : "manual"}${r.dry_run ? " · vista previa" : ""}</span></div>
+    ${["error", "cancelado"].includes(r.status) ? `<div class="banner ${r.status === "error" ? "bad" : "warn"}" style="justify-content:space-between;align-items:center"><span>${r.status === "error" ? "Falló: " + esc(r.error || "") : "Esta corrida se canceló."}</span><button class="btn" onclick="runNow(true)">Reintentar vista previa</button></div>` : ""}
+    ${["queued", "bulk", "apply"].includes(r.status) ? `<div class="banner info"><span>⏳ ${r.status === "queued" ? "En cola: empieza en menos de 1 minuto…" : r.status === "bulk" ? "Bajando el archivo de BRK y leyendo Shopify (2–4 minutos)…" : "Aplicando cambios en Shopify…"} Esta pantalla se actualiza sola.</span></div>` : ""}
+    ${r.status === "preview" && (r.changes || r.status_changes || r.track_changes) ? `<div class="banner warn" style="justify-content:space-between;align-items:center"><span>Hay <b>${fmt((r.changes || 0) + (r.status_changes || 0) + (r.track_changes || 0))}</b> cambios esperando tu aprobación.</span><button class="btn" onclick="openRun(${r.id})">Revisar</button></div>` : ""}
+    <div class="kpis">${kpi("Variantes revisadas", r.store_variants)}${kpi("Coinciden con BRK", r.matched)}${kpi("No están en el archivo", r.not_in_feed)}${kpi("Cambios de cantidad", r.changes, true)}${kpi("Aplicados", r.applied)}</div>`;
+}
+const kpi = (label, v, hl) => `<div class="kpi ${hl ? "hl" : ""}"><b>${fmt(v)}</b><span>${label}</span></div>`;
+function renderRuns(runs) {
+  $("runsBody").innerHTML = runs.map((r) => { const [t, cls] = ST[r.status] || [r.status, ""]; return `<tr class="click" data-id="${r.id}">
+    <td>${r.id}</td><td>${fdate(r.created_at)}</td><td>${r.trigger === "auto" ? "Automática" : "Manual"}${r.dry_run ? " · previa" : ""}</td><td>${pill(t, cls)}</td>
+    <td class="n">${fmt(r.feed_skus)}</td><td class="n">${fmt(r.store_variants)}</td><td class="n">${fmt(r.matched)}</td><td class="n">${fmt(r.not_in_feed)}</td>
+    <td class="n">${fmt((r.changes ?? 0) + (r.status_changes ?? 0) + (r.track_changes ?? 0))}</td><td class="n">${fmt(r.applied)}</td><td class="n">${fmt(r.failed)}</td></tr>`; }).join("")
+    || `<tr><td colspan="11" class="empty">Sin corridas todavía.</td></tr>`;
+  document.querySelectorAll("#runsBody tr.click").forEach((tr) => (tr.onclick = () => openRun(+tr.dataset.id)));
+}
+
+// ---------- resumen: controles rápidos (se guardan al instante) ----------
+async function quickSave(patch, msg) { try { await api("save_config", { config: patch }); toast(msg); await loadStatus(); } catch (e) { toast(e.message, true); loadStatus(); } }
+$("qEnabled").onchange = () => quickSave({ enabled: $("qEnabled").checked }, $("qEnabled").checked ? "Sincronización automática encendida" : "Sincronización automática apagada");
+document.querySelectorAll("#qMode button").forEach((b) => (b.onclick = () => quickSave({ dry_run: b.dataset.v === "1" }, b.dataset.v === "1" ? "Modo: solo vista previa" : "Modo: aplicar en Shopify")));
+$("qEvery").onchange = () => quickSave({ interval_hours: +$("qEvery").value }, "Frecuencia guardada");
+window.runNow = runNow;
+async function runNow(dry) {
+  try { const r = await api("run_now", { dry_run: dry }); if (!r.ok) return toast(r.msg, true); toast(`Corrida #${r.id} en cola, empieza en menos de 1 minuto`); await loadStatus(); openRun(r.id); }
+  catch (e) { toast(e.message, true); }
+}
+$("btnPrev").onclick = () => runNow(true);
+armButton($("btnLive"), "Confirmar: aplicar en Shopify", () => runNow(false));
+function armButton(btn, confirmTxt, fn) {
+  const orig = btn.textContent; let armed = false;
+  btn.onclick = () => {
+    if (!armed) { armed = true; btn.textContent = confirmTxt; btn.classList.add("red"); setTimeout(() => { armed = false; btn.textContent = orig; btn.classList.remove("red"); }, 5000); return; }
+    armed = false; btn.textContent = orig; btn.classList.remove("red"); fn();
+  };
+}
+
+// ---------- reglas ----------
+function headerOptions(sel, val) {
+  const hs = S.config.feed_headers?.length ? S.config.feed_headers : ["Description", "Item Number", "Catalog", "Orgin", "Sale $", "MAP $", "Std $", "Retail $", "Type", "Weight", "Brand", "UPC Code", "Restrict", "Qty Available"];
+  const list = hs.includes(val) || !val ? hs : [val, ...hs];
+  sel.innerHTML = list.map((h) => `<option ${h === val ? "selected" : ""}>${esc(h)}</option>`).join("");
+}
+async function fillLocations() {
+  const cur = S.config.location_name;
+  $("rLoc").innerHTML = `<option>${esc(cur)}</option>`;
+  try { const r = await api("locations"); $("rLoc").innerHTML = r.locations.map((n) => `<option ${n === cur ? "selected" : ""}>${esc(n)}</option>`).join(""); } catch (e) {}
+}
+function fillRules() {
+  const R = rules;
+  $("rStoreField").value = R.match.store_field; headerOptions($("rFeedKey"), R.match.feed_column);
+  $("rFirstWord").checked = !!R.match.store_first_word; $("rCase").checked = !!R.match.match_case; $("rDup").checked = !!R.match.update_duplicates;
+  $("rStoreStrip").value = R.match.store_strip || ""; $("rFeedPre").value = R.match.feed_prefix || ""; $("rFeedPost").value = R.match.feed_postfix || "";
+  headerOptions($("rQtyCol"), R.qty.feed_column); $("rSkipBlank").checked = !!R.qty.skip_blank;
+  $("rMax").value = R.qty.max ?? ""; $("rBuffer").value = R.qty.buffer || 0;
+  document.querySelectorAll("#rStatuses input").forEach((i) => (i.checked = R.filters.statuses.includes(i.value)));
+  $("rTracked").checked = !!R.filters.only_tracked;
+  $("rZero").checked = !!R.advanced.zero_unmatched; $("rTrack").checked = R.advanced.track_inventory !== false;
+  $("rDel").checked = !!R.advanced.delete_missing; $("rDelDays").value = R.advanced.delete_after_days ?? 3; $("rDelMax").value = R.advanced.delete_max_per_run ?? 100; $("rPub").value = R.advanced.auto_publish; $("rUnpub").value = R.advanced.auto_unpublish;
+  renderQRules(); renderFRules(); renderChips(); fillLocations(); example();
+}
+function readRules() {
+  const R = rules;
+  R.match = { store_field: $("rStoreField").value, feed_column: $("rFeedKey").value, store_first_word: $("rFirstWord").checked, match_case: $("rCase").checked,
+    update_duplicates: $("rDup").checked, store_strip: $("rStoreStrip").value.trim(), feed_prefix: $("rFeedPre").value.trim(), feed_postfix: $("rFeedPost").value.trim() };
+  R.qty.feed_column = $("rQtyCol").value; R.qty.skip_blank = $("rSkipBlank").checked;
+  R.qty.max = $("rMax").value === "" ? null : Math.max(0, +$("rMax").value); R.qty.buffer = Math.max(0, +$("rBuffer").value || 0);
+  R.filters.statuses = [...document.querySelectorAll("#rStatuses input:checked")].map((i) => i.value); R.filters.only_tracked = $("rTracked").checked;
+  R.advanced = { zero_unmatched: $("rZero").checked, track_inventory: $("rTrack").checked, auto_publish: $("rPub").value, auto_unpublish: $("rUnpub").value,
+    delete_missing: $("rDel").checked, delete_after_days: Math.max(1, +$("rDelDays").value || 3), delete_max_per_run: Math.max(1, +$("rDelMax").value || 100) };
+  dirty();
+}
+function renderQRules() {
+  $("qRules").innerHTML = rules.qty.rules.map((r, i) => `<div class="rule" data-i="${i}"><span>Si BRK tiene</span>
+    <select data-k="op"><option value="gte" ${r.op === "gte" ? "selected" : ""}>≥ (o más)</option><option value="lte" ${r.op === "lte" ? "selected" : ""}>≤ (o menos)</option><option value="eq" ${r.op === "eq" ? "selected" : ""}>= (igual)</option></select>
+    <input type="number" min="0" data-k="value" value="${esc(r.value)}"><span>publicar</span><input type="number" min="0" data-k="set" value="${esc(r.set)}">
+    <button class="x" title="Quitar">×</button></div>`).join("") || `<div class="help" style="margin-bottom:8px">Sin reglas: se publica la misma cantidad que tiene BRK.</div>`;
+  document.querySelectorAll("#qRules .rule").forEach((row) => {
+    const i = +row.dataset.i;
+    row.querySelectorAll("[data-k]").forEach((el) => (el.oninput = el.onchange = () => { rules.qty.rules[i][el.dataset.k] = el.dataset.k === "op" ? el.value : +el.value; dirty(); example(); }));
+    row.querySelector(".x").onclick = () => { rules.qty.rules.splice(i, 1); renderQRules(); dirty(); example(); };
+  });
+}
+$("addQRule").onclick = () => { rules.qty.rules.push({ op: "gte", value: 8, set: 5 }); renderQRules(); dirty(); example(); };
+function renderFRules() {
+  const hs = S.config.feed_headers?.length ? S.config.feed_headers : ["Brand", "Restrict", "Type"];
+  $("fRules").innerHTML = rules.filters.feed.map((f, i) => `<div class="frule" data-i="${i}">
+    <select data-k="column">${hs.map((h) => `<option ${h === f.column ? "selected" : ""}>${esc(h)}</option>`).join("")}</select>
+    <select data-k="op"><option value="eq" ${f.op === "eq" ? "selected" : ""}>es igual a</option><option value="neq" ${f.op === "neq" ? "selected" : ""}>no es</option><option value="contains" ${f.op === "contains" ? "selected" : ""}>contiene</option><option value="not_contains" ${f.op === "not_contains" ? "selected" : ""}>no contiene</option></select>
+    <input type="text" data-k="value" value="${esc(f.value)}" placeholder="Ej.: Buck, Kershaw">
+    <button class="x" title="Quitar">×</button></div>`).join("") || `<div class="help" style="margin-bottom:8px">Sin filtros: se usan todas las filas del archivo.</div>`;
+  document.querySelectorAll("#fRules .frule").forEach((row) => {
+    const i = +row.dataset.i;
+    row.querySelectorAll("[data-k]").forEach((el) => (el.oninput = el.onchange = () => { rules.filters.feed[i][el.dataset.k] = el.value; dirty(); }));
+    row.querySelector(".x").onclick = () => { rules.filters.feed.splice(i, 1); renderFRules(); dirty(); };
+  });
+}
+$("addFRule").onclick = () => { rules.filters.feed.push({ column: "Brand", op: "neq", value: "" }); renderFRules(); dirty(); };
+function renderChips() {
+  $("exclChips").innerHTML = rules.filters.exclude_sku_contains.map((c, i) => `<span class="chip">${esc(c)}<button data-i="${i}">×</button></span>`).join("");
+  document.querySelectorAll("#exclChips button").forEach((b) => (b.onclick = () => { rules.filters.exclude_sku_contains.splice(+b.dataset.i, 1); renderChips(); dirty(); }));
+}
+function addChip() { const v = $("exclIn").value.trim().toUpperCase(); if (v && !rules.filters.exclude_sku_contains.includes(v)) { rules.filters.exclude_sku_contains.push(v); renderChips(); dirty(); } $("exclIn").value = ""; }
+$("exclAdd").onclick = addChip; $("exclIn").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); addChip(); } };
+function qtyCalc(n) {
+  let q = n; for (const r of rules.qty.rules) { const hit = r.op === "gte" ? q >= r.value : r.op === "lte" ? q <= r.value : q === r.value; if (hit) { q = r.set; break; } }
+  if (rules.qty.max !== null && rules.qty.max !== "") q = Math.min(q, rules.qty.max); return Math.max(0, q - (rules.qty.buffer || 0));
+}
+function example() { $("qExample").innerHTML = "Así quedaría: " + [0, 1, 3, 5, 8].map((n) => `BRK <code>${n === 8 ? "8+" : n}</code> → Shopify <code>${qtyCalc(n)}</code>`).join(" · "); }
+["rStoreField", "rFeedKey", "rFirstWord", "rCase", "rDup", "rStoreStrip", "rFeedPre", "rFeedPost", "rQtyCol", "rSkipBlank", "rMax", "rBuffer", "rTracked", "rZero", "rTrack", "rDel", "rDelDays", "rDelMax", "rPub", "rUnpub", "rLoc"]
+  .forEach((id) => ($(id).oninput = $(id).onchange = () => { readRules(); example(); }));
+document.querySelectorAll("#rStatuses input").forEach((i) => (i.onchange = readRules));
+
+// ---------- conexión ----------
+function fillConn() {
+  const c = S.config; $("cHost").value = c.ftp_host; $("cPort").value = c.ftp_port; $("cUser").value = c.ftp_user; $("cFile").value = c.ftp_file;
+  $("kPass").value = ""; $("kSec").value = ""; connOrig = connStr();
+}
+const connStr = () => JSON.stringify([$("cHost").value, $("cPort").value, $("cUser").value, $("cFile").value, $("kPass").value, $("kSec").value]);
+["cHost", "cPort", "cUser", "cFile", "kPass", "kSec"].forEach((id) => ($(id).oninput = dirty));
+$("btnTest").onclick = async () => {
+  if ($("savebar").classList.contains("show")) return toast("Primero guarda los cambios", true);
+  $("testOut").innerHTML = `<div class="banner info">Probando FTP y Shopify… (puede tardar 30 segundos)</div>`;
+  try {
+    const r = await api("test");
+    const b = (t) => `<div class="banner ${/^OK/.test(t) ? "ok" : "bad"}">${esc(t)}</div>`;
+    $("testOut").innerHTML = `<label class="f">FTP de BRK</label>${b(r.ftp)}<label class="f">Shopify</label>${b(r.shopify)}` + (r.headers ? `<div class="help">Columnas del archivo: ${r.headers.map(esc).join(" · ")}</div>` : "");
+    await loadStatus(); if (r.headers) { headerOptions($("rFeedKey"), rules.match.feed_column); headerOptions($("rQtyCol"), rules.qty.feed_column); renderFRules(); }
+  } catch (e) { $("testOut").innerHTML = `<div class="banner bad">${esc(e.message)}</div>`; }
+};
+
+// ---------- guardar / descartar ----------
+function dirty() {
+  const d = JSON.stringify({ r: rules, loc: $("rLoc").value || S.config.location_name }) !== rulesOrig || connStr() !== connOrig;
+  $("savebar").classList.toggle("show", d);
+}
+$("btnDiscard").onclick = () => { rules = structuredClone(S.config.rules); rulesOrig = JSON.stringify({ r: rules, loc: S.config.location_name }); fillRules(); fillConn(); dirty(); };
+$("btnSave").onclick = async () => {
+  try {
+    if (!rules.filters.statuses.length) return toast("Elige al menos un estado de producto", true);
+    await api("save_config", { config: { rules, location_name: $("rLoc").value || S.config.location_name, ftp_host: $("cHost").value.trim(), ftp_port: +$("cPort").value || 21, ftp_user: $("cUser").value.trim(), ftp_file: $("cFile").value.trim() } });
+    if ($("kPass").value || $("kSec").value) await api("save_creds", { creds: { ftp_password: $("kPass").value, shopify_client_secret: $("kSec").value } });
+    toast("Guardado"); $("savebar").classList.remove("show"); await loadStatus(true);
+  } catch (e) { toast(e.message, true); }
+};
+
+// ---------- detalle de corrida ----------
+async function openRun(id) { state.runId = id; state.offset = 0; show("historial"); $("runList").style.display = "none"; $("runDetail").style.display = ""; await loadRun(); await loadChanges(); }
+window.openRun = openRun;
+$("backRuns").onclick = () => { state.runId = null; $("runList").style.display = ""; $("runDetail").style.display = "none"; };
+async function loadRun() {
+  if (!state.runId) return;
+  const r = await api("run", { id: state.runId });
+  const [t, cls] = ST[r.status] || [r.status, ""];
+  $("dTitle").innerHTML = `Corrida #${r.id} ${pill(t, cls)} <span class="muted" style="font-weight:400">${fdate(r.created_at)}</span>`;
+  $("dKpis").innerHTML = [kpi("Claves en archivo BRK", r.feed_skus), kpi("Variantes revisadas", r.store_variants), kpi("Coinciden con BRK", r.matched), kpi("No están en el archivo", r.not_in_feed),
+    kpi("Cambios de cantidad", r.changes, true), kpi("Activar rastreo", r.track_changes), kpi("Eliminados", r.delete_changes), kpi("Cambios de estado", r.status_changes), kpi("Aplicados", r.applied), kpi("Con error", r.failed),
+    kpi("Excluidos por SKU", r.excluded), kpi("Sin SKU", r.blank_sku), kpi("SKU repetido", r.duplicates), kpi("Sin stock en la ubicación", r.no_location)].join("");
+  $("dLog").textContent = r.log || "";
+  $("dErr").innerHTML = r.error ? `<div class="banner bad" style="margin-top:12px">${esc(r.error)}</div>` : r.status === "preview" ? `<div class="banner warn" style="margin-top:12px">Esto es una vista previa: nada se ha cambiado en Shopify. Revisa la lista y aprueba si está bien.</div>` : "";
+  $("btnApply").style.display = r.status === "preview" && ((r.changes || 0) + (r.status_changes || 0) + (r.track_changes || 0) + (r.delete_changes || 0)) > 0 ? "" : "none";
+  $("btnCancel").style.display = ["queued", "bulk", "apply", "preview"].includes(r.status) ? "" : "none";
+  $("btnRetry").style.display = ["error", "cancelado"].includes(r.status) ? "" : "none";
+}
+async function loadChanges() {
+  if (!state.runId) return;
+  const f = $("fReason").value;
+  const res = await api("changes", { id: state.runId, offset: state.offset, reason: f && f !== "err" ? f : undefined, only_errors: f === "err", q: $("fSku").value.trim() || undefined });
+  $("cCount").textContent = `${fmt(res.count)} filas` + (res.count > 200 ? ` · ${state.offset + 1}–${Math.min(state.offset + 200, res.count)}` : "");
+  $("pPrev").disabled = state.offset === 0; $("pNext").disabled = state.offset + 200 >= res.count;
+  $("chBody").innerHTML = res.rows.map((c) => {
+    const before = c.kind === "status" ? SN[c.old_status] || c.old_status : c.kind === "track" ? "Sin rastreo" : c.kind === "delete" ? "En tienda" : fmt(c.old_qty);
+    const after = c.kind === "status" ? SN[c.new_status] || c.new_status : c.kind === "track" ? "Rastrea" : c.kind === "delete" ? "Eliminado" : fmt(c.new_qty);
+    const cls = c.kind === "status" ? "" : c.new_qty > (c.old_qty ?? 0) ? "up" : "down";
+    return `<tr><td>${esc(c.sku || "—")}</td><td title="${esc(c.title)}">${esc((c.title || "").slice(0, 55))}</td><td class="n">${before}</td><td class="n ${cls}">${after}</td><td>${RS[c.reason] || c.reason}</td>
+      <td>${c.error ? pill(esc(c.error).slice(0, 40), "bad") : c.applied ? pill("Aplicado", "ok") : pill("Pendiente", "")}</td></tr>`;
+  }).join("") || `<tr><td colspan="6" class="empty">Sin cambios con este filtro.</td></tr>`;
+}
+$("fReason").onchange = () => { state.offset = 0; loadChanges().catch((e) => toast(e.message, true)); };
+let tq; $("fSku").oninput = () => { clearTimeout(tq); tq = setTimeout(() => { state.offset = 0; loadChanges().catch((e) => toast(e.message, true)); }, 350); };
+$("pPrev").onclick = () => { state.offset = Math.max(0, state.offset - 200); loadChanges(); };
+$("pNext").onclick = () => { state.offset += 200; loadChanges(); };
+armButton($("btnApply"), "Confirmar: aplicar en Shopify", async () => {
+  try { const r = await api("apply_preview", { id: state.runId }); r.ok ? toast("Aplicando en Shopify…") : toast(r.msg, true); loadRun(); } catch (e) { toast(e.message, true); }
+});
+armButton($("btnCancel"), "¿Seguro? Clic para cancelar", async () => { try { await api("cancel", { id: state.runId }); toast("Corrida cancelada"); loadRun(); loadStatus(); } catch (e) { toast(e.message, true); } });
+
+// ---------- fuera de BRK ----------
+let mSel = new Set(), mRows = [];
+async function loadMissing() {
+  try {
+    const r = await api("missing"); mRows = r.rows || []; mSel = new Set([...mSel].filter((id) => mRows.some((x) => x.product_id === id)));
+    const A = S?.config?.rules?.advanced || {};
+    const days = A.delete_after_days ?? 3;
+    $("mInfo").textContent = `${fmt(r.count)} productos activos tienen todas sus variantes fuera del Quantity de BRK. ` + (A.delete_missing ? `Eliminación automática: encendida (${days} días fuera).` : "Eliminación automática: apagada.");
+    $("mBody").innerHTML = mRows.map((m) => {
+      const when = new Date(new Date(m.first_missing_at).getTime() + days * 86400000);
+      return `<tr><td><input type="checkbox" data-id="${esc(m.product_id)}" ${mSel.has(m.product_id) ? "checked" : ""}></td><td>${esc(m.skus)}</td><td title="${esc(m.title)}">${esc((m.title || "").slice(0, 60))}</td><td>${fdate(m.first_missing_at)}</td><td>${A.delete_missing ? fdate(when.toISOString()) : "—"}</td></tr>`;
+    }).join("") || `<tr><td colspan="5" class="empty">Todo lo que hay en la tienda está en el archivo de BRK.</td></tr>`;
+    document.querySelectorAll("#mBody input[type=checkbox]").forEach((c) => (c.onchange = () => { c.checked ? mSel.add(c.dataset.id) : mSel.delete(c.dataset.id); mUpd(); }));
+    mUpd();
+  } catch (e) { toast(e.message, true); }
+}
+function mUpd() { $("mDel").disabled = !mSel.size; $("mDel").textContent = mSel.size ? `Eliminar ${mSel.size} seleccionados` : "Eliminar seleccionados"; $("mChkAll").checked = mSel.size && mSel.size === mRows.length; }
+$("mAll").onclick = $("mChkAll").onchange = () => { const all = !(mSel.size === mRows.length); mSel = new Set(all ? mRows.map((m) => m.product_id) : []); loadMissing(); };
+armButton($("mDel"), "¿Seguro? Clic para ELIMINAR", async () => {
+  const ids = [...mSel]; let done = 0, bad = 0;
+  try {
+    for (let i = 0; i < ids.length; i += 25) { toast(`Eliminando… ${done}/${ids.length}`); const r = await api("delete_products", { ids: ids.slice(i, i + 25) }); done += r.deleted || 0; bad += r.failed || 0; }
+    toast(`${done} productos eliminados` + (bad ? `, ${bad} con error` : ""), !!bad); mSel = new Set(); loadMissing(); loadStatus();
+  } catch (e) { toast(e.message, true); }
+});
+
+// ---------- inicio ----------
+$("btnBoot").onclick = async () => {
+  try { await api("bootstrap", { secret: $("bootSecret").value }); $("bootSecret").value = ""; toast("App conectada"); await loadStatus(true); show("conexion"); }
+  catch (e) { toast(e.message, true); }
+};
+loadStatus(true).catch((e) => toast("No conecta con el servidor: " + e.message, true));
+setInterval(() => {
+  if (document.hidden) return;
+  if (!(S?.runs || []).some((r) => ["queued", "bulk", "apply"].includes(r.status)) && (tickN = (tickN + 1) % 3)) return;
+  loadStatus().catch(() => {});
+  if (state.runId && $("runDetail").style.display === "") loadRun().catch(() => {});
+}, 4000);
+let tickN = 0;
+</script>
+<script>
+// ---- Reportes personalizables: inventario de Shopify con las columnas que se elijan ----
+(() => {
+  const FN = "https://rydozqmsujpkfvrgovok.supabase.co/functions/v1/export";
+  const GRAMS = { GRAMS: 1, KILOGRAMS: 1000, OUNCES: 28.349523125, POUNDS: 453.59237 };
+  const WUNIT = { GRAMS: "g", KILOGRAMS: "kg", OUNCES: "oz", POUNDS: "lb" };
+  const DUNIT = { INCHES: "in", FEET: "ft", YARDS: "yd", MILLIMETERS: "mm", CENTIMETERS: "cm", METERS: "m" };
+  const STATUSES = ["ACTIVE", "DRAFT", "ARCHIVED"];
+  const ST_ES = { ACTIVE: "Activos", DRAFT: "Borradores", ARCHIVED: "Archivados" };
+
+  const cell = (v) => {
+    if (v === null || v === undefined) return "";
+    const s = String(v);
+    return /[",\r\n]/.test(s) || /^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  const num = (n) => (Number.isInteger(n) ? n.toFixed(1) : String(Math.round(n * 100) / 100));
+  const tf = (b) => (b ? "true" : "false");
+  const isMetaRef = (t) => /metaobject_reference/.test(t || "");
+  const gidNum = (g) => (g ? String(g).split("/").pop() : "");
+
+  function mfValue(m, handles) {
+    const t = m.type || "", v = m.value ?? "";
+    try {
+      if (isMetaRef(t)) return (t.startsWith("list.") ? JSON.parse(v) : [v]).map((x) => handles[x] || x).join("; ");
+      if (/^(list\.)?(dimension|weight|volume)$/.test(t)) {
+        const arr = t.startsWith("list.") ? JSON.parse(v) : [JSON.parse(v)];
+        return arr.map((o) => `${o.value} ${DUNIT[o.unit] || String(o.unit || "").toLowerCase()}`).join("; ");
+      }
+      if (t.startsWith("list.")) return JSON.parse(v).join("; ");
+    } catch { /* valor tal cual */ }
+    return v;
+  }
+
+  // ---------------- catálogo de columnas ----------------
+  // level: a = todas las filas, p = producto (1ª fila en formato Shopify), v = variante, i = imagen
+  // need: partes pesadas que hay que pedirle a Shopify para esa columna
+  const W = (x) => x.v?.inventoryItem?.measurement?.weight;
+  const QTY = (v) => v?.inventoryItem?.inventoryLevel?.quantities?.find((q) => q.name === "available")?.quantity;
+  const UP = (x) => x.v?.unitPriceMeasurement;
+  const BASE = [
+    ["Identificación", [
+      ["Handle", "URL handle", "a", (x) => x.p.handle],
+      ["Product ID", "ID del producto", "p", (x) => gidNum(x.p.id)],
+      ["Variant ID", "ID de la variante", "v", (x) => gidNum(x.v.id)],
+    ]],
+    ["Producto", [
+      ["Title", "Título", "p", (x) => x.p.title],
+      ["Body (HTML)", "Descripción (HTML)", "p", (x) => x.p.descriptionHtml ?? "", "body"],
+      ["Vendor", "Marca", "p", (x) => x.p.vendor],
+      ["Product Category", "Categoría de producto", "p", (x) => x.p.category?.fullName ?? "", "category"],
+      ["Type", "Tipo", "p", (x) => x.p.productType],
+      ["Tags", "Etiquetas", "p", (x) => (x.p.tags || []).join(", ")],
+      ["Published", "Publicado en la tienda", "p", (x) => tf(!!x.p.publishedAt)],
+      ["Status", "Estado", "p", (x) => String(x.p.status || "").toLowerCase()],
+      ["Gift Card", "Tarjeta de regalo", "p", (x) => tf(x.p.isGiftCard)],
+    ]],
+    ["Opciones", [1, 2, 3].flatMap((k) => [
+      [`Option${k} Name`, `Opción ${k}: nombre`, "p", (x) => x.opts[k - 1]?.name ?? ""],
+      [`Option${k} Value`, `Opción ${k}: valor`, "v", (x) => (x.opts[k - 1] ? x.so[x.opts[k - 1].name] ?? "" : "")],
+      [`Option${k} Linked To`, `Opción ${k}: vinculada a`, "p", (x) => { const l = x.opts[k - 1]?.linkedMetafield; return l ? `product.metafields.${l.namespace}.${l.key}` : ""; }],
+    ])],
+    ["Variante", [
+      ["Variant SKU", "SKU", "v", (x) => x.v.sku ?? ""],
+      ["Variant Barcode", "Código de barras", "v", (x) => x.v.barcode ?? ""],
+      ["Variant Grams", "Peso en gramos", "v", (x) => { const w = W(x); return w ? num(w.value * (GRAMS[w.unit] || 1)) : "0.0"; }],
+      ["Variant Weight Unit", "Unidad de peso", "v", (x) => { const w = W(x); return w ? WUNIT[w.unit] || "" : ""; }],
+      ["Variant Requires Shipping", "Requiere envío", "v", (x) => tf(x.v.inventoryItem?.requiresShipping !== false)],
+      ["Variant Taxable", "Cobra impuestos", "v", (x) => tf(x.v.taxable)],
+      ["Variant Fulfillment Service", "Servicio de preparación", "v", () => "manual"],
+      ["Variant Tax Code", "Código de impuesto", "v", () => ""],
+      ["Variant Image", "Foto de la variante", "v", (x) => x.varImg[x.v.id] ?? "", "varimg"],
+    ]],
+    ["Precio y costo", [
+      ["Variant Price", "Precio", "v", (x) => x.v.price ?? ""],
+      ["Variant Compare At Price", "Precio de comparación", "v", (x) => x.v.compareAtPrice ?? ""],
+      ["Cost per item", "Costo por artículo", "v", (x) => x.v.inventoryItem?.unitCost?.amount ?? ""],
+    ]],
+    ["Inventario", [
+      ["Variant Inventory Tracker", "Rastreo de inventario", "v", (x) => (x.v.inventoryItem?.tracked ? "shopify" : "")],
+      ["Variant Inventory Qty", "Cantidad disponible", "v", (x) => QTY(x.v) ?? ""],
+      ["Variant Inventory Policy", "Vender sin stock", "v", (x) => String(x.v.inventoryPolicy || "DENY").toLowerCase()],
+    ]],
+    ["Precio por unidad", [
+      ["Unit Price Total Measure", "Medida total", "v", (x) => (UP(x)?.quantityUnit ? UP(x).quantityValue : "")],
+      ["Unit Price Total Measure Unit", "Unidad de la medida total", "v", (x) => (UP(x)?.quantityUnit ? String(UP(x).quantityUnit).toLowerCase() : "")],
+      ["Unit Price Base Measure", "Medida base", "v", (x) => (UP(x)?.referenceUnit ? UP(x).referenceValue : "")],
+      ["Unit Price Base Measure Unit", "Unidad de la medida base", "v", (x) => (UP(x)?.referenceUnit ? String(UP(x).referenceUnit).toLowerCase() : "")],
+    ]],
+    ["Imágenes", [
+      ["Image Src", "Foto (URL)", "i", (x) => x.img?.image?.url ?? "", "images"],
+      ["Image Position", "Posición de la foto", "i", (x) => (x.img ? x.imgPos : ""), "images"],
+      ["Image Alt Text", "Texto alternativo de la foto", "i", (x) => x.img?.alt ?? "", "images"],
+    ]],
+    ["SEO", [
+      ["SEO Title", "Título SEO", "p", (x) => x.p.seo?.title ?? "", "seo"],
+      ["SEO Description", "Descripción SEO", "p", (x) => x.p.seo?.description ?? "", "seo"],
+    ]],
+  ];
+  const GS = [["Google Product Category", "google_product_category"], ["Gender", "gender"], ["Age Group", "age_group"],
+    ["MPN", "mpn"], ["Condition", "condition"], ["Custom Product", "custom_product"], ["Custom Label 0", "custom_label_0"],
+    ["Custom Label 1", "custom_label_1"], ["Custom Label 2", "custom_label_2"], ["Custom Label 3", "custom_label_3"], ["Custom Label 4", "custom_label_4"]];
+  const GS_KEYS = new Set(GS.map((g) => g[1]));
+
+  // Arma el catálogo completo (columnas fijas + metacampos definidos en la tienda)
+  function catalog(defs) {
+    const cols = [];
+    for (const [group, list] of BASE) for (const [id, label, level, get, need] of list) cols.push({ id, header: id, label, group, level, get, need });
+    for (const [name, key] of GS) {
+      cols.push({ id: "Google Shopping / " + name, header: "Google Shopping / " + name, label: "Google: " + name, group: "Google Shopping", level: "p",
+        need: "metafields", get: (x) => { const m = x.mf["mm-google-shopping." + key]; return m ? mfValue(m, x.handles) : ""; } });
+    }
+    for (const d of defs || []) {
+      if (d.namespace === "mm-google-shopping" && GS_KEYS.has(d.key)) continue;
+      const k = `${d.namespace}.${d.key}`;
+      cols.push({ id: "mf:" + k, header: `${d.name} (product.metafields.${k})`, label: d.name, group: "Metacampos", level: "p",
+        need: "metafields", type: d.type, get: (x) => { const m = x.mf[k]; return m ? mfValue(m, x.handles) : ""; } });
+    }
+    return cols;
+  }
+  // columnas del export de Shopify, en su orden
+  const FULL_ORDER = ["Handle", "Title", "Body (HTML)", "Vendor", "Product Category", "Type", "Tags", "Published",
+    "Option1 Name", "Option1 Value", "Option1 Linked To", "Option2 Name", "Option2 Value", "Option2 Linked To",
+    "Option3 Name", "Option3 Value", "Option3 Linked To", "Variant SKU", "Variant Grams", "Variant Inventory Tracker",
+    "Variant Inventory Qty", "Variant Inventory Policy", "Variant Fulfillment Service", "Variant Price",
+    "Variant Compare At Price", "Variant Requires Shipping", "Variant Taxable", "Unit Price Total Measure",
+    "Unit Price Total Measure Unit", "Unit Price Base Measure", "Unit Price Base Measure Unit", "Variant Barcode",
+    "Image Src", "Image Position", "Image Alt Text", "Gift Card", "SEO Title", "SEO Description",
+    ...GS.map((g) => "Google Shopping / " + g[0]), "mf:*", "Variant Image", "Variant Weight Unit", "Variant Tax Code", "Cost per item", "Status"];
+  const LITE_ORDER = ["Handle", "Title", "Vendor", "Type", "Tags", "Published", "Status", "Option1 Name", "Option1 Value",
+    "Option2 Name", "Option2 Value", "Option3 Name", "Option3 Value", "Variant SKU", "Variant Barcode", "Variant Price",
+    "Variant Compare At Price", "Cost per item", "Variant Inventory Tracker", "Variant Inventory Qty",
+    "Variant Inventory Policy", "Variant Grams", "Variant Weight Unit"];
+  const BUILTIN = [
+    { id: "base-lite", base: true, name: "Inventario liviano (precios y cantidades)", file: "inventario_liviano",
+      config: { columns: LITE_ORDER, format: "sku", statuses: STATUSES, stock: "all", vendor: "", sku: "" } },
+    { id: "base-full", base: true, name: "Inventario completo (como el export de Shopify)", file: "products_export",
+      config: { columns: FULL_ORDER, format: "shopify", statuses: STATUSES, stock: "all", vendor: "", sku: "" } },
+  ];
+  // expande "mf:*" y quita columnas que ya no existen
+  function resolveCols(ids, cat) {
+    const byId = new Map(cat.map((c) => [c.id, c]));
+    const out = [];
+    for (const id of ids) {
+      if (id === "mf:*") { for (const c of cat) if (c.group === "Metacampos") out.push(c); }
+      else if (byId.has(id)) out.push(byId.get(id));
+    }
+    return out;
+  }
+
+  // ---------------- datos ----------------
+  async function readJsonl(url, onObj, onBytes) {
+    const r = await fetch(url);
+    if (!r.ok || !r.body) throw new Error(`No se pudo leer el archivo de Shopify (${r.status})`);
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    let buf = "";
+    for (;;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      onBytes(value.length);
+      buf += dec.decode(value, { stream: true });
+      let i, start = 0;
+      while ((i = buf.indexOf("\n", start)) >= 0) {
+        const l = buf.slice(start, i);
+        if (l.trim()) onObj(JSON.parse(l));
+        start = i + 1;
+      }
+      buf = buf.slice(start);
+    }
+    buf += dec.decode();
+    if (buf.trim()) onObj(JSON.parse(buf));
+  }
+  function collector() {
+    const prods = new Map();
+    const get = (id) => prods.get(id) || (prods.set(id, { p: null, v: [], img: [], mf: [] }), prods.get(id));
+    return {
+      prods,
+      add(o) {
+        if (!o.__parentId) { get(o.id).p = o; return; }
+        const P = get(o.__parentId);
+        if (o.id && o.id.includes("/ProductVariant/")) P.v.push(o);
+        else if (o.image && o.image.url) P.img.push(o);
+        else if (o.namespace !== undefined && o.key !== undefined) P.mf.push(o);
+      },
+    };
+  }
+
+  // Construye el CSV del reporte
+  function buildReport(prods, cols, cfg, extra) {
+    const varImg = extra.varImg || {}, handles = extra.handles || {};
+    const sts = new Set(cfg.statuses && cfg.statuses.length ? cfg.statuses : STATUSES);
+    const vend = String(cfg.vendor || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+    const skus = String(cfg.sku || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+    const okVar = (v) => {
+      if (skus.length && !skus.some((s) => String(v.sku || "").toLowerCase().includes(s))) return false;
+      const q = Number(QTY(v) ?? 0);
+      if (cfg.stock === "in" && !(q > 0)) return false;
+      if (cfg.stock === "out" && q > 0) return false;
+      return true;
+    };
+    const out = [cols.map((c) => cell(c.header)).join(",")];
+    const list = [...prods.values()].filter((x) => x.p).sort((a, b) => (a.p.handle < b.p.handle ? -1 : a.p.handle > b.p.handle ? 1 : 0));
+    let products = 0, variants = 0;
+    const shopify = cfg.format === "shopify";
+    for (const P of list) {
+      const p = P.p;
+      if (!sts.has(p.status)) continue;
+      if (vend.length && !vend.some((s) => String(p.vendor || "").toLowerCase().includes(s))) continue;
+      const vs = [...P.v].sort((a, b) => (a.position || 0) - (b.position || 0)).filter(okVar);
+      if (!vs.length) continue;
+      products++;
+      variants += vs.length;
+      const opts = [...(p.options || [])].sort((a, b) => a.position - b.position).slice(0, 3);
+      const mf = {};
+      for (const m of P.mf) mf[m.namespace + "." + m.key] = m;
+      const base = { p, opts, mf, varImg, handles };
+      const n = shopify ? Math.max(vs.length, P.img.length, 1) : vs.length;
+      for (let i = 0; i < n; i++) {
+        const v = vs[i] || null;
+        const so = {};
+        if (v) for (const s of v.selectedOptions || []) so[s.name] = s.value;
+        const img = shopify ? P.img[i] : P.img[0];
+        const x = { ...base, v, so, img, imgPos: shopify ? i + 1 : 1 };
+        out.push(cols.map((c) => {
+          if (shopify) {
+            if (c.level === "p" && i > 0) return "";
+            if (c.level === "v" && !v) return "";
+            if (c.level === "i" && !img) return "";
+          } else if (c.level === "i" && !img) return "";
+          return cell(c.get(x));
+        }).join(","));
+      }
+    }
+    return { csv: out.join("\n") + "\n", products, variants, rows: out.length - 1, columns: cols.length };
+  }
+
+  if (typeof module !== "undefined") { module.exports = { buildReport, catalog, resolveCols, collector, BUILTIN, cell }; return; }
+
+  // ---------------- interfaz ----------------
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const mb = (b) => (b / 1048576).toFixed(1) + " MB";
+  const st = { busy: false, blobUrl: null, name: "", presets: [], defs: null, cat: catalog([]), cache: null, ed: null, loaded: false };
+
+  async function call(action, extra = {}) {
+    const r = await fetch(FN, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + (await shopify.idToken()) },
+      body: JSON.stringify({ action, ...extra }),
+    });
+    const j = await r.json().catch(() => ({ error: "Respuesta inválida del servidor" }));
+    if (!r.ok || j.error) throw new Error(j.error || "HTTP " + r.status);
+    return j;
+  }
+  const say = (t) => { $("rpMsg").textContent = t; };
+  const bar = (pct) => { $("rpBar").style.display = pct === null ? "none" : "block"; if (pct !== null) $("rpBarIn").style.width = Math.max(2, Math.min(100, pct)) + "%"; };
+  const tip = (m, bad) => { try { toast(m, bad); } catch { /* */ } };
+
+  function describe(c) {
+    const n = resolveCols(c.columns, st.cat).length;
+    const sts = c.statuses && c.statuses.length && c.statuses.length < 3 ? c.statuses.map((s) => ST_ES[s]).join(" y ") : "Todos los estados";
+    const bits = [`${n} columnas`, c.format === "shopify" ? "Formato export de Shopify" : "Una fila por SKU", sts];
+    if (c.stock === "in") bits.push("Con stock");
+    if (c.stock === "out") bits.push("Sin stock");
+    if (c.vendor) bits.push("Marca: " + c.vendor);
+    if (c.sku) bits.push("SKU: " + c.sku);
+    return bits.join(" · ");
+  }
+
+  function renderList() {
+    const all = [...BUILTIN, ...st.presets];
+    $("rpList").innerHTML = all.map((r) => `
+      <div class="rp-item" data-id="${esc(r.id)}">
+        <div class="rp-main">
+          <div class="rp-name"><span title="${esc(r.name)}">${esc(r.name)}</span>${r.base ? '<span class="pill">Base</span>' : ""}</div>
+          <div class="rp-meta" title="${esc(describe(r.config))}">${esc(describe(r.config))}</div>
+        </div>
+        <div class="rp-act">
+          <button type="button" class="btn" data-a="dl">Descargar</button>
+          ${r.base ? "" : '<button type="button" class="btn sec2" data-a="edit">Editar</button>'}
+          <button type="button" class="btn sec2" data-a="dup">${r.base ? "Personalizar" : "Duplicar"}</button>
+          ${r.base ? "" : '<button type="button" class="btn sec2 rp-del" data-a="del">Eliminar</button>'}
+        </div>
+      </div>`).join("");
+    $("rpList").querySelectorAll(".rp-item button").forEach((b) => (b.onclick = () => onItem(b.closest(".rp-item").dataset.id, b.dataset.a, b)));
+    setBusy(st.busy);
+  }
+  const findPreset = (id) => [...BUILTIN, ...st.presets].find((r) => String(r.id) === String(id));
+
+  async function onItem(id, a, btn) {
+    const r = findPreset(id);
+    if (!r) return;
+    if (a === "dl") return download(r);
+    if (a === "edit") return openEditor(r, false);
+    if (a === "dup") return openEditor(r, true);
+    if (a === "del") {
+      if (!btn.classList.contains("armed")) {
+        btn.classList.add("armed"); btn.textContent = "¿Eliminar?";
+        setTimeout(() => { btn.classList.remove("armed"); btn.textContent = "Eliminar"; }, 3500);
+        return;
+      }
+      try { await call("preset_delete", { id: r.id }); tip("Reporte eliminado"); await loadPresets(); }
+      catch (e) { tip(e.message, true); }
+    }
+  }
+
+  async function loadPresets() {
+    const j = await call("presets_list");
+    st.presets = (j.presets || []).map((p) => ({ id: p.id, name: p.name, config: p.config }));
+    renderList();
+  }
+  async function loadDefs() {
+    if (st.defs) return;
+    try { st.defs = (await call("defs")).defs || []; } catch { st.defs = []; }
+    st.cat = catalog(st.defs);
+  }
+  async function init() {
+    if (st.loaded) return;
+    st.loaded = true;
+    try { await Promise.all([loadDefs(), loadPresets()]); }
+    catch (e) { $("rpList").innerHTML = `<div class="rp-empty">No se pudieron cargar los reportes: ${esc(e.message)}</div>`; st.loaded = false; }
+  }
+
+  // ---------------- editor ----------------
+  function openEditor(r, copy) {
+    const c = r ? r.config : { columns: ["Handle", "Title", "Vendor", "Variant SKU", "Variant Price", "Variant Inventory Qty", "Status"], format: "sku", statuses: STATUSES, stock: "all", vendor: "", sku: "" };
+    st.ed = {
+      id: r && !copy && !r.base ? r.id : null,
+      name: r ? (copy ? "Copia de " + r.name : r.name) : "",
+      format: c.format === "shopify" ? "shopify" : "sku",
+      statuses: new Set(c.statuses && c.statuses.length ? c.statuses : STATUSES),
+      stock: c.stock || "all", vendor: c.vendor || "", sku: c.sku || "",
+      columns: resolveCols(c.columns, st.cat).map((x) => x.id),
+    };
+    $("rpEdTitle").textContent = st.ed.id ? "Editar reporte" : "Nuevo reporte";
+    $("rpName").value = st.ed.name.slice(0, 80);
+    $("rpVendor").value = st.ed.vendor;
+    $("rpSku").value = st.ed.sku;
+    $("rpSearch").value = "";
+    $("rpEd").style.display = "";
+    renderEditor();
+    $("rpEd").scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(() => $("rpName").focus(), 300);
+  }
+  function closeEditor() { $("rpEd").style.display = "none"; st.ed = null; }
+
+  function renderEditor() {
+    const e = st.ed;
+    $("rpFormat").querySelectorAll("button").forEach((b) => b.classList.toggle("act", b.dataset.f === e.format));
+    $("rpFormatHelp").textContent = e.format === "shopify"
+      ? "Datos del producto solo en la primera fila y una fila extra por cada foto, igual que el export."
+      : "Una fila por SKU con los datos del producto repetidos. Ideal para filtrar en Excel.";
+    $("rpStock").querySelectorAll("button").forEach((b) => b.classList.toggle("act", b.dataset.s === e.stock));
+    $("rpStatus").querySelectorAll(".rp-chip").forEach((l) => { const on = e.statuses.has(l.dataset.s); l.classList.toggle("on", on); l.querySelector("input").checked = on; });
+    renderAvail();
+    renderSel();
+  }
+
+  function renderAvail() {
+    const e = st.ed, q = $("rpSearch").value.trim().toLowerCase();
+    const chosen = new Set(e.columns);
+    const groups = new Map();
+    for (const c of st.cat) {
+      if (q && !(c.label.toLowerCase().includes(q) || c.header.toLowerCase().includes(q) || c.group.toLowerCase().includes(q))) continue;
+      if (!groups.has(c.group)) groups.set(c.group, []);
+      groups.get(c.group).push(c);
+    }
+    let html = "";
+    for (const [g, list] of groups) {
+      const allOn = list.every((c) => chosen.has(c.id));
+      html += `<div class="rp-gh"><span>${esc(g)} · ${list.length}</span><button type="button" class="btn plain" data-g="${esc(g)}">${allOn ? "Quitar grupo" : "Agregar grupo"}</button></div>`;
+      html += list.map((c) => `<label class="rp-opt" title="${esc(c.header)}"><input type="checkbox" data-id="${esc(c.id)}"${chosen.has(c.id) ? " checked" : ""}><span class="rp-txt"><span class="rp-l">${esc(c.label)}</span><span class="rp-k">${esc(c.header)}</span></span></label>`).join("");
+    }
+    $("rpAvail").innerHTML = html || `<div class="rp-empty">No hay columnas que coincidan con “${esc(q)}”.</div>`;
+    $("rpAvailN").textContent = `${st.cat.length} en total`;
+    $("rpAvail").querySelectorAll("input[type=checkbox]").forEach((i) => (i.onchange = () => {
+      const id = i.dataset.id;
+      if (i.checked) { if (!e.columns.includes(id)) e.columns.push(id); }
+      else e.columns = e.columns.filter((x) => x !== id);
+      renderSel(); refreshGroupBtns();
+    }));
+    $("rpAvail").querySelectorAll(".rp-gh .btn").forEach((b) => (b.onclick = () => {
+      const list = groups.get(b.dataset.g) || [];
+      const allOn = list.every((c) => e.columns.includes(c.id));
+      if (allOn) { const rm = new Set(list.map((c) => c.id)); e.columns = e.columns.filter((x) => !rm.has(x)); }
+      else for (const c of list) if (!e.columns.includes(c.id)) e.columns.push(c.id);
+      renderAvail(); renderSel();
+    }));
+  }
+  function refreshGroupBtns() {
+    const chosen = new Set(st.ed.columns);
+    $("rpAvail").querySelectorAll(".rp-gh .btn").forEach((b) => {
+      const ids = [...$("rpAvail").querySelectorAll("input[type=checkbox]")].filter((i) => i.closest(".rp-opt") && groupOf(i) === b.dataset.g).map((i) => i.dataset.id);
+      b.textContent = ids.length && ids.every((id) => chosen.has(id)) ? "Quitar grupo" : "Agregar grupo";
+    });
+  }
+  function groupOf(input) { const c = st.cat.find((x) => x.id === input.dataset.id); return c ? c.group : ""; }
+
+  let dragFrom = null;
+  function renderSel() {
+    const e = st.ed, byId = new Map(st.cat.map((c) => [c.id, c]));
+    const cols = e.columns.map((id) => byId.get(id)).filter(Boolean);
+    e.columns = cols.map((c) => c.id);
+    $("rpSelN").textContent = `Columnas del reporte (${cols.length})`;
+    $("rpSel").innerHTML = cols.length ? cols.map((c, i) => `
+      <div class="rp-sel" draggable="true" data-i="${i}">
+        <span class="rp-grip" title="Arrastrar">⠿</span>
+        <span class="rp-num">${i + 1}</span>
+        <span class="rp-txt" title="${esc(c.header)}"><span class="rp-l">${esc(c.label)}</span><span class="rp-k">${esc(c.header)}</span></span>
+        <button type="button" class="rp-mv" data-m="up" title="Subir"${i === 0 ? " disabled" : ""}>▲</button>
+        <button type="button" class="rp-mv" data-m="down" title="Bajar"${i === cols.length - 1 ? " disabled" : ""}>▼</button>
+        <button type="button" class="rp-mv rm" data-m="rm" title="Quitar">✕</button>
+      </div>`).join("") : '<div class="rp-empty">Aún no hay columnas.<br>Márcalas en la lista de la izquierda.</div>';
+    $("rpSel").querySelectorAll(".rp-sel").forEach((row) => {
+      const i = +row.dataset.i;
+      row.querySelectorAll(".rp-mv").forEach((b) => (b.onclick = () => {
+        if (b.dataset.m === "rm") e.columns.splice(i, 1);
+        else { const j = b.dataset.m === "up" ? i - 1 : i + 1; [e.columns[i], e.columns[j]] = [e.columns[j], e.columns[i]]; }
+        renderSel(); syncChecks();
+      }));
+      row.ondragstart = (ev) => { dragFrom = i; row.classList.add("drag"); ev.dataTransfer.effectAllowed = "move"; try { ev.dataTransfer.setData("text/plain", String(i)); } catch { /* */ } };
+      row.ondragend = () => { dragFrom = null; row.classList.remove("drag"); $("rpSel").querySelectorAll(".over").forEach((x) => x.classList.remove("over")); };
+      row.ondragover = (ev) => { if (dragFrom === null) return; ev.preventDefault(); row.classList.add("over"); };
+      row.ondragleave = () => row.classList.remove("over");
+      row.ondrop = (ev) => {
+        ev.preventDefault();
+        if (dragFrom === null || dragFrom === i) return;
+        const [m] = e.columns.splice(dragFrom, 1);
+        e.columns.splice(i, 0, m);
+        dragFrom = null;
+        renderSel();
+      };
+    });
+    // vista previa
+    $("rpPrev").innerHTML = cols.length ? cols.map((c) => `<th title="${esc(c.header)}">${esc(c.header)}</th>`).join("") : '<th class="muted">Sin columnas</th>';
+    $("rpPrevB").innerHTML = cols.map(() => "<td>…</td>").join("");
+  }
+  function syncChecks() {
+    const chosen = new Set(st.ed.columns);
+    $("rpAvail").querySelectorAll("input[type=checkbox]").forEach((i) => (i.checked = chosen.has(i.dataset.id)));
+    refreshGroupBtns();
+  }
+  function edConfig() {
+    const e = st.ed;
+    return { columns: [...e.columns], format: e.format, statuses: STATUSES.filter((s) => e.statuses.has(s)), stock: e.stock, vendor: $("rpVendor").value.trim(), sku: $("rpSku").value.trim() };
+  }
+  async function saveEditor(andDownload) {
+    const e = st.ed;
+    const name = $("rpName").value.trim();
+    if (!name) { tip("Ponle un nombre al reporte", true); $("rpName").focus(); return; }
+    if (!e.columns.length) { tip("Elige al menos una columna", true); return; }
+    const config = edConfig();
+    try {
+      $("rpSave").disabled = $("rpSaveDl").disabled = true;
+      const j = await call("preset_save", { id: e.id, name, config });
+      tip("Reporte guardado");
+      closeEditor();
+      await loadPresets();
+      if (andDownload) await download(findPreset(j.id) || { name, config });
+    } catch (err) { tip(err.message, true); }
+    finally { $("rpSave").disabled = $("rpSaveDl").disabled = false; }
+  }
+
+  // ---------------- descarga ----------------
+  function setBusy(b) {
+    st.busy = b;
+    document.querySelectorAll("#rpList .btn[data-a='dl'], #rpSaveDl").forEach((x) => (x.disabled = b));
+  }
+  function save() {
+    const a = document.createElement("a");
+    a.href = st.blobUrl; a.download = st.name;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  const slug = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 50) || "reporte";
+
+  async function download(r) {
+    if (st.busy) return;
+    setBusy(true);
+    $("rpAgain").style.display = "none";
+    const t0 = Date.now(), secs = () => Math.round((Date.now() - t0) / 1000);
+    try {
+      await loadDefs();
+      const cfg = r.config;
+      const cols = resolveCols(cfg.columns, st.cat);
+      if (!cols.length) throw new Error("El reporte no tiene columnas");
+      const parts = [...new Set(cols.map((c) => c.need).filter(Boolean))].sort();
+      const statuses = cfg.statuses && cfg.statuses.length ? cfg.statuses : STATUSES;
+      const C = st.cache;
+      let data;
+      if (C && Date.now() - C.at < 15 * 60000 && parts.every((x) => C.parts.has(x)) && statuses.every((x) => C.statuses.has(x))) {
+        data = C;
+        say("Usando los datos leídos hace " + Math.max(1, Math.round((Date.now() - C.at) / 60000)) + " min…"); bar(80);
+      } else {
+        say("Pidiendo los productos a Shopify…"); bar(3);
+        const { id } = await call("export_start", { parts, statuses });
+        let s;
+        for (;;) {
+          s = await call("export_status", { id });
+          if (s.status === "ready") break;
+          if (s.status === "error") throw new Error(s.error);
+          say(`Shopify está preparando los datos… ${(s.objects || 0).toLocaleString("es-CO")} registros (${secs()} s)`);
+          bar(Math.min(40, 3 + secs() / 4));
+          await wait(4000);
+        }
+        const total = s.size || 1;
+        let got = 0;
+        const onBytes = (n) => { got += n; bar(40 + (got / total) * 50); say(`Descargando de Shopify… ${mb(got)} de ${mb(total)}`); };
+        const varImg = {};
+        if (s.variants_url) await readJsonl(s.variants_url, (o) => { if (o.__parentId && o.image?.url && !varImg[o.__parentId]) varImg[o.__parentId] = o.image.url; }, onBytes);
+        const col = collector();
+        if (s.products_url) await readJsonl(s.products_url, (o) => col.add(o), onBytes); // sin URL = ningún producto con esos estados
+        data = { parts: new Set(parts), statuses: new Set(statuses), prods: col.prods, varImg, handles: {}, at: Date.now() };
+        st.cache = data;
+      }
+      // valores de metacampos tipo lista de metaobjetos (color, material…) → handle
+      const metaKeys = new Set(cols.filter((c) => c.need === "metafields").map((c) => c.id.startsWith("mf:") ? c.id.slice(3) : "mm-google-shopping."));
+      if (metaKeys.size) {
+        const ids = new Set();
+        for (const P of data.prods.values()) for (const m of P.mf) {
+          if (!isMetaRef(m.type)) continue;
+          const k = m.namespace + "." + m.key;
+          if (!metaKeys.has(k) && !(m.namespace === "mm-google-shopping" && metaKeys.has("mm-google-shopping."))) continue;
+          try { (String(m.type).startsWith("list.") ? JSON.parse(m.value) : [m.value]).forEach((x) => { if (!data.handles[x]) ids.add(x); }); } catch { /* */ }
+        }
+        const all = [...ids];
+        for (let i = 0; i < all.length; i += 250) {
+          say(`Leyendo valores de metacampos… ${Math.min(i + 250, all.length)} de ${all.length}`);
+          Object.assign(data.handles, (await call("export_lookup", { ids: all.slice(i, i + 250) })).map);
+        }
+      }
+      say("Armando el CSV…"); bar(95);
+      await wait(30);
+      const out = buildReport(data.prods, cols, cfg, data);
+      if (!out.rows) throw new Error("Ningún producto cumple los filtros del reporte");
+      if (st.blobUrl) URL.revokeObjectURL(st.blobUrl);
+      st.blobUrl = URL.createObjectURL(new Blob([out.csv], { type: "text/csv;charset=utf-8" }));
+      const d = new Date(), p2 = (n) => String(n).padStart(2, "0");
+      st.name = `${r.file || slug(r.name)}_${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}.csv`;
+      save();
+      bar(100);
+      say(`Listo (${secs()} s) · ${r.name}: ${out.products.toLocaleString("es-CO")} productos, ${out.variants.toLocaleString("es-CO")} SKUs, ${out.rows.toLocaleString("es-CO")} filas, ${out.columns} columnas · ${st.name} (${mb(out.csv.length)}). Si no se descargó solo, usa “Descargar otra vez”.`);
+      $("rpAgain").style.display = "";
+      tip("Reporte descargado");
+    } catch (e) {
+      bar(null);
+      say("Error: " + e.message);
+      tip(e.message, true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // ---------------- eventos ----------------
+  $("rpNew").onclick = async () => { await loadDefs(); openEditor(null, false); };
+  $("rpClose").onclick = $("rpCancel").onclick = closeEditor;
+  $("rpSave").onclick = () => saveEditor(false);
+  $("rpSaveDl").onclick = () => saveEditor(true);
+  $("rpAgain").onclick = () => st.blobUrl && save();
+  $("rpClear").onclick = () => { if (!st.ed) return; st.ed.columns = []; renderSel(); syncChecks(); };
+  $("rpSearch").oninput = () => st.ed && renderAvail();
+  $("rpFormat").querySelectorAll("button").forEach((b) => (b.onclick = () => { st.ed.format = b.dataset.f; renderEditor(); }));
+  $("rpStock").querySelectorAll("button").forEach((b) => (b.onclick = () => { st.ed.stock = b.dataset.s; renderEditor(); }));
+  $("rpStatus").querySelectorAll(".rp-chip").forEach((l) => (l.onclick = (ev) => {
+    ev.preventDefault();
+    const s = l.dataset.s, set = st.ed.statuses;
+    if (set.has(s)) { if (set.size === 1) { tip("Deja al menos un estado", true); return; } set.delete(s); } else set.add(s);
+    renderEditor();
+  }));
+  const tabBtn = document.querySelector('#tabs button[data-v="reportes"]');
+  if (tabBtn) tabBtn.addEventListener("click", init);
+  if ($("v-reportes").style.display !== "none") init();
+})();
+
+</script>
+</body>
+</html>
