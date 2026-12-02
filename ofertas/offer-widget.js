@@ -16,7 +16,8 @@
     return fetch(FN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok || j.error) throw new Error(j.error || "Something went wrong. Please try again."); return j; }); });
   }
-  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  // no se guarda ni se rellena ningún email: el cliente siempre escribe el suyo (y se borra lo que haya quedado de versiones anteriores)
+  try { localStorage.removeItem("shOfferEmail"); } catch (e) {}
 
   var cfg = null, product = null, host = null, sr = null, lastVariant = null;
 
@@ -213,7 +214,6 @@
     q(".pr .t").textContent = product.title + (v.title && v.title !== "Default Title" ? " \u2014 " + v.title : "");
     q(".pr .p").textContent = "Listed at " + money(price);
     if (maxQ <= 1) { q("select").parentNode.style.display = "none"; q(".row").style.gridTemplateColumns = "1fr"; }
-    var saved = store("shOfferEmail"); if (saved) q('[name="email"]').value = saved;
     q(".x").onclick = close;
     var onKey = function (e) { if (e.key === "Escape") { close(); document.removeEventListener("keydown", onKey); } };
     document.addEventListener("keydown", onKey);
@@ -229,7 +229,6 @@
       if (!(offer > 0)) return show("Please enter your offer amount.");
       if (offer >= price) return show("Your offer is at or above the listed price \u2014 just add it to your cart!");
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return show("Please enter a valid email.");
-      store("shOfferEmail", email);
       var b = q(".go"); b.disabled = true; b.textContent = "Sending\u2026";
       post({ action: "submit", variant_id: v.id, offer: offer, qty: Number(f.qty.value || 1), email: email, name: f.name.value, note: f.note.value, hp: f.hp.value })
         .then(function (r) { result(r, offer); })
