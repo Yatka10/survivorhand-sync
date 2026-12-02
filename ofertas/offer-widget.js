@@ -31,14 +31,17 @@
     });
   }
 
+  var SKIP = ".product-item, .product-card, .card-wrapper, .grid-product, .quick-add, .quick-view, quick-view, .product-recommendations, product-recommendations, .recently-viewed, .cart-drawer, cart-drawer, #CartDrawer, header, footer";
   function findForm() {
-    var forms = Array.prototype.slice.call(document.querySelectorAll('form[action*="/cart/add"]'));
-    forms = forms.filter(function (f) {
-      if (f.closest("[data-section-type='cart-drawer'], .cart-drawer, #CartDrawer, header, .header, footer, .product-card, .card, .quick-add, .recommendations, .product-recommendations")) return false;
-      return f.querySelector('[name="id"]');
+    // el formulario principal: su [name=id] es una variante de ESTE producto y no está en una tarjeta de otros productos
+    var ids = {};
+    product.variants.forEach(function (v) { ids[String(v.id)] = 1; });
+    var forms = Array.prototype.slice.call(document.querySelectorAll('form[action*="/cart/add"]')).filter(function (f) {
+      var inp = f.querySelector('[name="id"]');
+      return inp && ids[String(inp.value)] && !f.closest(SKIP);
     });
-    var main = forms.filter(function (f) { return f.offsetParent !== null; });
-    return main[0] || forms[0] || null;
+    var vis = forms.filter(function (f) { return f.offsetParent !== null; });
+    return vis[0] || forms[0] || null;
   }
   function currentVariant(form) {
     var id = null;
@@ -65,7 +68,7 @@
     ":host{all:initial;display:block;font-family:inherit;color:inherit}",
     "*{box-sizing:border-box;font-family:inherit}",
     ".ob{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:10px 0 4px;padding:10px 16px;background:transparent;color:#121212;border:1.5px solid #121212;border-radius:4px;font-size:15px;font-weight:600;letter-spacing:.3px;cursor:pointer;transition:background .15s,color .15s}",
-    ".ob:hover{background:#121212;color:#fff}",
+    ".ob:hover{background:var(--c,#121212)!important;color:#fff!important}",
     ".ob svg{width:18px;height:18px;flex:none}",
     ".hint{font-size:12.5px;color:#6b6b6b;text-align:center;margin:2px 0 6px}",
     ".bg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;animation:f .15s}",
@@ -110,6 +113,16 @@
     sr = host.attachShadow({ mode: "open" });
     sr.innerHTML = "<style>" + CSS + "</style><button type=\"button\" class=\"ob\">" + TAG + "<span></span></button><div class=\"hint\">Name your price \u2014 get an instant answer</div>";
     sr.querySelector(".ob span").textContent = cfg.button_text || "Make an Offer";
+    try {
+      var add = form.querySelector('[name="add"], button[type="submit"]');
+      if (add) {
+        var cs = getComputedStyle(add), ob = sr.querySelector(".ob");
+        var col = cs.color && cs.color !== "rgb(255, 255, 255)" ? cs.color : cs.backgroundColor;
+        ob.style.borderRadius = cs.borderRadius; ob.style.minHeight = Math.max(44, parseInt(cs.height, 10) || 46) + "px";
+        ob.style.fontFamily = cs.fontFamily; ob.style.fontSize = cs.fontSize; ob.style.textTransform = cs.textTransform; ob.style.letterSpacing = cs.letterSpacing;
+        ob.style.setProperty("--c", col); ob.style.color = col; ob.style.borderColor = col;
+      }
+    } catch (e) {}
     sr.querySelector(".ob").addEventListener("click", function (e) { e.preventDefault(); openModal(); });
     // despu\u00e9s de los botones de compra (antes de "Buy it now" si no hay contenedor)
     var anchor = form.querySelector(".product-form__buttons, .product-form__submit-wrap, .product-form__controls-group--submit, .product__submit, .shopify-payment-button") ||
