@@ -245,35 +245,54 @@
     <!-- REGLAS -->
     <section id="v-reglas" style="display:none">
       <div class="sec">
-        <div class="info"><h3>Umbrales (para todos los productos)</h3><p>Igual que en eBay: lo que llegue a la aceptación automática se acepta solo y el cliente paga de una vez; lo que quede por debajo del mínimo se rechaza solo; lo del medio queda pendiente para que tú decidas.</p></div>
+        <div class="info"><h3>Qué productos llevan el botón</h3><p>Como el Best Offer de eBay: se prueba el precio de Shopify con el descuento mínimo. Si con ese descuento todavía queda la ganancia requerida, el producto aplica; si no alcanza, no lleva botón.</p></div>
+        <div class="card">
+          <label class="sw"><input type="checkbox" id="rMap"><span class="t"></span><span class="l"><b>Solo productos con MAP</b><span>El MAP y el costo salen del QuantityInStock de BRK.</span></span></label>
+          <div class="grid2" style="margin-top:6px">
+            <div><label class="f">Descuento mínimo que se le asegura al cliente (%)</label><input type="number" id="rDisc" min="0" max="90" step="0.01"><div class="help">Ej. 5: si con 5% menos no queda la ganancia (o sea, solo se puede dar 4.99% o menos), no aplica.</div></div>
+            <div><label class="f">Solo productos desde ($)</label><input type="number" id="rMin" min="0" step="0.01"><div class="help">0 = sin mínimo de precio.</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="info"><h3>Aceptar y rechazar solas</h3><p>Se acepta sola cualquier oferta que deje la ganancia requerida (el precio más bajo posible, al centavo). Lo de abajo se rechaza solo, igual que el "Minimum offer" de eBay (aceptación − $0.01).</p></div>
         <div class="card">
           <div class="grid2">
-            <div><label class="f">Aceptar automáticamente desde (% del precio)</label><input type="number" id="rAccept" min="1" max="100" step="0.5"></div>
-            <div><label class="f">Rechazar automáticamente por debajo de (% del precio)</label><input type="number" id="rDecline" min="0" max="100" step="0.5"></div>
+            <div><label class="f">Ganancia extra sobre la tabla ($)</label><input type="number" id="rExtra" min="0" step="0.01"><div class="help">Se suma a la ganancia requerida para aceptar. 0 = exactamente la tabla.</div></div>
+            <div><label class="f">Dejar pendientes las ofertas hasta (% debajo de la aceptación)</label><input type="number" id="rBand" min="0" max="90" step="0.5"><div class="help">0 = como eBay: todo lo que esté por debajo se rechaza solo. Ej. 5: las que estén hasta 5% por debajo quedan para que tú decidas.</div></div>
           </div>
-          <div class="ex" id="rEx"></div>
-          <div class="help">Puedes poner valores en dólares para SKUs puntuales en la pestaña "Por SKU y prueba".</div>
+          <div class="example" id="rEx"></div>
         </div>
       </div>
       <div class="sec">
-        <div class="info"><h3>Protección de ganancia</h3><p>Si el producto tiene "Costo por artículo" en Shopify, nunca se acepta solo una oferta por debajo del costo + la ganancia mínima (queda pendiente).</p></div>
+        <div class="info"><h3>Ganancia requerida (tabla BRK)</h3><p>Según el costo del artículo (Std $, o Sale $ si tiene). Los packs (N) en el SKU multiplican costo y MAP.</p></div>
         <div class="card">
-          <label class="sw"><input type="checkbox" id="rFloor"><span class="t"></span><span class="l"><b>No aceptar solo por debajo del costo</b><span>Usa el costo por artículo de Shopify cuando lo tenga.</span></span></label>
-          <div class="grid2" style="margin-top:6px">
-            <div><label class="f">Ganancia mínima sobre el costo ($)</label><input type="number" id="rProfit" min="0" step="0.01"></div>
-            <div><label class="f">Solo productos desde ($)</label><input type="number" id="rMin" min="0" step="0.01"><div class="help">0 = todos los productos.</div></div>
-          </div>
+          <div class="tbl"><table><thead><tr><th>Costo hasta ($)</th><th>Ganancia ($)</th><th></th></tr></thead><tbody id="pTbl"></tbody></table></div>
+          <div class="row" style="margin-top:8px"><button class="btn sec2" id="pAdd">+ Agregar fila</button></div>
         </div>
       </div>
       <div class="sec">
-        <div class="info"><h3>Productos excluidos</h3><p>Los SKUs que contengan estas marcaciones no muestran el botón (igual que el sync protege CPAS y AUCT).</p></div>
+        <div class="info"><h3>Costos de vender en Shopify</h3><p>Se restan del precio para calcular la ganancia de cada oferta.</p></div>
+        <div class="card">
+          <div class="grid2">
+            <div><label class="f">Comisión de pago (%)</label><input type="number" id="rFeeP" min="0" step="0.01"></div>
+            <div><label class="f">Comisión fija por orden ($)</label><input type="number" id="rFeeF" min="0" step="0.01"></div>
+          </div>
+          <label class="f" style="margin-top:12px">Costo de envío que pagas tú, según el peso del producto en Shopify</label>
+          <div class="tbl"><table><thead><tr><th>Hasta (oz)</th><th>Costo ($)</th><th></th></tr></thead><tbody id="sTbl"></tbody></table></div>
+          <div class="row" style="margin-top:8px"><button class="btn sec2" id="sAdd">+ Agregar fila</button></div>
+          <div style="margin-top:10px; max-width:320px"><label class="f">Productos más pesados que la tabla ($)</label><input type="number" id="rShipOver" min="0" step="0.01"><div class="help">0 = el cliente paga ese envío.</div></div>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="info"><h3>Productos excluidos</h3><p>Los SKUs que contengan estas marcaciones no llevan botón (igual que el sync protege CPAS y AUCT).</p></div>
         <div class="card">
           <div class="chipin"><input type="text" id="rExIn" placeholder="Ej. CPAS"><button class="btn sec2" id="rExAdd">Agregar</button></div>
           <div class="chips" id="rExChips"></div>
         </div>
       </div>
       <div class="sec">
-        <div class="info"><h3>Límites y botón</h3><p>Como eBay: cada cliente puede hacer pocas ofertas por producto y la oferta aceptada tiene un tiempo para pagarse.</p></div>
+        <div class="info"><h3>Límites y botón</h3><p>Como eBay: pocas ofertas por cliente y producto, y un tiempo para pagar la oferta aceptada.</p></div>
         <div class="card">
           <div class="grid2">
             <div><label class="f">Ofertas por cliente por producto</label><input type="number" id="rMax" min="1" max="20"></div>
@@ -281,6 +300,10 @@
             <div><label class="f">Texto del botón (en la tienda)</label><input type="text" id="rBtn" maxlength="40"></div>
           </div>
         </div>
+      </div>
+      <div class="sec">
+        <div class="info"><h3>Costos de BRK</h3><p>Se actualizan solos cada 3 horas desde el FTP.</p></div>
+        <div class="card"><div class="row" style="justify-content:space-between"><span id="cInfo" class="muted">…</span><button class="btn sec2" id="cRefresh">Actualizar ahora</button></div></div>
       </div>
     </section>
 
@@ -369,13 +392,14 @@ function renderTop() {
   $("qOn").checked = !!c.enabled;
   $("qOnTxt").textContent = c.enabled ? "Activas" : "Apagadas";
   $("onDesc").textContent = c.enabled
-    ? `Aceptando solas desde el ${c.accept_pct}% del precio y rechazando solas por debajo del ${c.decline_pct}%.`
+    ? `${c.only_map ? "Productos con MAP" : "Todos los productos"} que aguanten ${c.min_discount_pct}% de descuento con la ganancia de la tabla. Se acepta sola la oferta que deja la ganancia requerida.`
     : "Los clientes no pueden hacer ofertas. Actívalas para que aparezca el botón.";
   $("pillOn").outerHTML = `<span id="pillOn">${c.enabled && D.widget.installed ? pill("Funcionando", "ok") : c.enabled ? pill("Activas, sin botón", "warn") : pill("Apagadas", "")}</span>`;
   $("wPill").innerHTML = D.widget.installed ? pill("Instalado", "ok") : pill("No instalado", "");
   $("wNote").textContent = D.widget.installed ? "Aparece debajo de \"Add to cart\" en los productos que cumplen las reglas." : "El botón se agrega a la tienda sin tocar el tema.";
   $("btnWidget").textContent = D.widget.installed ? "Quitar botón" : "Instalar botón";
   $("btnWidget").disabled = miss.includes("write_script_tags");
+  $("cInfo").textContent = c.costs_updated_at ? `${(c.costs_count ?? 0).toLocaleString("es-CO")} SKUs de BRK · actualizado ${fdate(c.costs_updated_at)}` : "Aún no se han bajado los costos de BRK";
   const k = D.counts;
   $("kpis").innerHTML = [["pending", "Pendientes"], ["accepted", "Aceptadas sin pagar"], ["countered", "Contraofertas"], ["paid", "Pagadas"], ["declined", "Rechazadas"], ["expired", "Vencidas"]]
     .map(([s, l]) => `<div class="kpi ${s === "pending" && k[s] ? "hl" : ""}"><b>${k[s] ?? 0}</b><span>${l}</span></div>`).join("");
@@ -464,16 +488,36 @@ $("btnWidget").onclick = async () => {
 };
 
 // ---------- reglas ----------
+function rowsHtml(rows, k1, k2) {
+  return rows.map((r, i) => `<tr><td><input type="number" step="0.01" data-i="${i}" data-k="${k1}" value="${r[k1]}"></td><td><input type="number" step="0.01" data-i="${i}" data-k="${k2}" value="${r[k2]}"></td><td><button class="x" data-del="${i}" title="Quitar">×</button></td></tr>`).join("");
+}
+function renderTables() {
+  $("pTbl").innerHTML = rowsHtml(C.profit_table, "max", "profit");
+  $("sTbl").innerHTML = rowsHtml(C.ship_table, "max_oz", "cost");
+}
+function bindTable(id, key, blank) {
+  $(id).addEventListener("input", (e) => { const t = e.target; if (t.dataset.k) { C[key][+t.dataset.i][t.dataset.k] = Number(t.value); dirty(); } });
+  $(id).addEventListener("click", (e) => { const b = e.target.closest("button[data-del]"); if (b) { C[key].splice(+b.dataset.del, 1); renderTables(); dirty(); } });
+}
+bindTable("pTbl", "profit_table"); bindTable("sTbl", "ship_table");
+$("pAdd").onclick = () => { C.profit_table.push({ max: 0, profit: 0 }); renderTables(); dirty(); };
+$("sAdd").onclick = () => { C.ship_table.push({ max_oz: 0, cost: 0 }); renderTables(); dirty(); };
 function fillCfg() {
-  $("rAccept").value = C.accept_pct; $("rDecline").value = C.decline_pct; $("rFloor").checked = !!C.cost_floor;
-  $("rProfit").value = C.min_profit; $("rMin").value = C.min_price; $("rMax").value = C.max_per_buyer; $("rHours").value = C.pay_hours;
-  $("rBtn").value = C.button_text; C.exclude_sku_contains = [...(C.exclude_sku_contains ?? [])];
-  renderChips(); cOrig = JSON.stringify(cfgFromForm()); dirty();
+  C = JSON.parse(JSON.stringify(C));
+  $("rMap").checked = !!C.only_map; $("rDisc").value = C.min_discount_pct; $("rMin").value = C.min_price;
+  $("rExtra").value = C.extra_profit; $("rBand").value = C.pending_band_pct;
+  $("rFeeP").value = C.fee_pct; $("rFeeF").value = C.fee_fixed; $("rShipOver").value = C.ship_over;
+  $("rMax").value = C.max_per_buyer; $("rHours").value = C.pay_hours; $("rBtn").value = C.button_text;
+  C.exclude_sku_contains = [...(C.exclude_sku_contains ?? [])];
+  C.profit_table = (C.profit_table ?? []).map((r) => ({ ...r })); C.ship_table = (C.ship_table ?? []).map((r) => ({ ...r }));
+  renderChips(); renderTables(); cOrig = JSON.stringify(cfgFromForm()); dirty();
 }
 function cfgFromForm() {
   if (!C) return null;
-  return { enabled: !!D?.config?.enabled, accept_pct: num("rAccept"), decline_pct: num("rDecline"), cost_floor: $("rFloor").checked, min_profit: num("rProfit"),
-    min_price: num("rMin"), max_per_buyer: num("rMax"), pay_hours: num("rHours"), button_text: $("rBtn").value, exclude_sku_contains: C.exclude_sku_contains };
+  return { enabled: !!D?.config?.enabled, only_map: $("rMap").checked, min_discount_pct: num("rDisc"), min_price: num("rMin"),
+    extra_profit: num("rExtra"), pending_band_pct: num("rBand"), fee_pct: num("rFeeP"), fee_fixed: num("rFeeF"), ship_over: num("rShipOver"),
+    profit_table: C.profit_table, ship_table: C.ship_table,
+    max_per_buyer: num("rMax"), pay_hours: num("rHours"), button_text: $("rBtn").value, exclude_sku_contains: C.exclude_sku_contains };
 }
 function renderChips() {
   $("rExChips").innerHTML = C.exclude_sku_contains.map((x, i) => `<span class="chip">${esc(x)}<button data-i="${i}" title="Quitar">×</button></span>`).join("") || `<span class="muted">Ninguno</span>`;
@@ -482,12 +526,13 @@ $("rExChips").onclick = (e) => { const b = e.target.closest("button[data-i]"); i
 $("rExAdd").onclick = () => { const v = $("rExIn").value.trim(); if (v && !C.exclude_sku_contains.includes(v)) C.exclude_sku_contains.push(v); $("rExIn").value = ""; renderChips(); dirty(); };
 $("rExIn").onkeydown = (e) => { if (e.key === "Enter") $("rExAdd").click(); };
 function dirty() {
-  const a = num("rAccept"), d = num("rDecline"), p = 100;
-  $("rEx").innerHTML = `<div class="a">Producto de $100<b>≥ ${usd(p * a / 100)}</b>se acepta solo</div><div class="p">Entre<b>${usd(p * d / 100)} – ${usd(p * a / 100 - 0.01)}</b>queda pendiente</div><div class="d">Menos de<b>${usd(p * d / 100)}</b>se rechaza solo</div>`;
+  const d = num("rDisc"), band = num("rBand");
+  $("rEx").innerHTML = `Ejemplo: producto con MAP y precio $159.00. Prueba: $159.00 − ${d}% = <code>${usd(159 * (1 - d / 100))}</code>. Si a ese precio queda la ganancia requerida, lleva botón. Si la aceptación da, por ejemplo, <code>$124.05</code>: ofertas de $124.05 o más se aceptan solas` +
+    (band > 0 ? `; entre <code>${usd(124.05 * (1 - band / 100))}</code> y $124.04 quedan pendientes; menos que eso se rechaza.` : `; $124.04 o menos se rechaza sola.`);
   $("savebar").classList.toggle("show", !!C && JSON.stringify(cfgFromForm()) !== cOrig);
 }
 document.querySelectorAll("#v-reglas input").forEach((i) => i.addEventListener("input", dirty));
-$("rFloor").addEventListener("change", dirty);
+$("rMap").addEventListener("change", dirty);
 $("btnDiscard").onclick = () => { C = JSON.parse(JSON.stringify(D.config)); fillCfg(); };
 $("btnSave").onclick = async () => {
   $("btnSave").disabled = true;
@@ -495,11 +540,17 @@ $("btnSave").onclick = async () => {
   catch (x) { toast(x.message, true); }
   $("btnSave").disabled = false;
 };
+$("cRefresh").onclick = async () => {
+  $("cRefresh").disabled = true; $("cInfo").textContent = "Bajando el archivo de BRK…";
+  try { const r = await api("refresh_costs"); toast(`Costos actualizados: ${r.skus} SKUs (${r.with_map} con MAP)`); await load(); }
+  catch (x) { toast(x.message, true); }
+  $("cRefresh").disabled = false;
+};
 
 // ---------- por SKU ----------
 function renderRules() {
   const r = D.rules ?? [];
-  $("ruleTbl").innerHTML = r.length ? `<table><thead><tr><th>SKU</th><th class="n">Acepta desde</th><th class="n">Rechaza bajo</th><th>Botón</th><th></th></tr></thead><tbody>${r.map((x) =>
+  $("ruleTbl").innerHTML = r.length ? `<table><thead><tr><th>SKU</th><th class="n">Acepta desde</th><th class="n">Rechaza desde</th><th>Botón</th><th></th></tr></thead><tbody>${r.map((x) =>
     `<tr><td><a href="#" data-sku="${esc(x.sku)}">${esc(x.sku)}</a></td><td class="n">${x.accept_price != null ? usd(x.accept_price) : "<span class='muted'>general</span>"}</td><td class="n">${x.decline_price != null ? usd(x.decline_price) : "<span class='muted'>general</span>"}</td><td>${x.disabled ? pill("Sin botón", "bad") : pill("Con botón", "ok")}</td><td><button class="x" data-del="${esc(x.sku)}" title="Quitar regla">×</button></td></tr>`).join("")}</tbody></table>`
     : `<div class="empty">Todos los SKUs usan las reglas generales.</div>`;
 }
@@ -516,22 +567,29 @@ async function findSku() {
   const sku = $("sSku").value.trim(); if (!sku) return;
   $("sOut").innerHTML = `<div class="empty">Buscando…</div>`;
   try { L = await api("admin_lookup", { sku }); } catch (x) { $("sOut").innerHTML = `<div class="banner bad" style="margin-top:12px">${esc(x.message)}</div>`; return; }
-  const v = L.variant, t = L.thresholds, r = L.rule ?? {};
+  const v = L.variant, e = L.eval, r = L.rule ?? {};
+  const kv = (k, val) => `<div class="kpi"><b style="font-size:16px">${val}</b><span>${k}</span></div>`;
   $("sOut").innerHTML = `<div class="divider"></div>
-    <div class="prod" style="max-width:none">${v.image ? `<img class="thumb" src="${esc(v.image)}&width=80" alt="">` : ""}<div><div class="tt">${esc(v.product_title)}${v.variant_title ? " — " + esc(v.variant_title) : ""}</div><div class="sk">${esc(v.sku)} · precio ${usd(v.price)} · ${v.cost != null ? "costo " + usd(v.cost) : "sin costo en Shopify"} · stock ${v.stock ?? "–"}</div></div></div>
-    ${L.excluded ? `<div class="banner warn" style="margin-top:12px">Este SKU no muestra el botón (excluido).</div>` : ""}
-    <div class="ex"><div class="a">Se acepta solo desde<b>${usd(Math.max(t.accept, t.floor))}</b></div><div class="p">Pendiente<b>${usd(t.decline)} – ${usd(Math.max(t.accept, t.floor) - 0.01)}</b></div><div class="d">Se rechaza bajo<b>${usd(t.decline)}</b></div></div>
+    <div class="prod" style="max-width:none">${v.image ? `<img class="thumb" src="${esc(v.image)}&width=80" alt="">` : ""}<div><div class="tt">${esc(v.product_title)}${v.variant_title ? " — " + esc(v.variant_title) : ""}</div><div class="sk">${esc(v.sku)} · stock ${v.stock ?? "–"}</div></div></div>
+    <div class="banner ${e.eligible ? "ok" : "warn"}" style="margin-top:12px"><div><b>${e.eligible ? "Lleva botón de oferta" : "No lleva botón"}</b><br>${esc(e.reason ?? "")}</div></div>
+    <div class="kpis" style="margin-top:4px">
+      ${kv("Precio Shopify", usd(e.price))}${kv("MAP", e.map ? usd(e.map) : "–")}${kv("Costo BRK" + (e.source ? " (" + e.source + (e.pack > 1 ? " ×" + e.pack : "") + ")" : ""), e.cost != null ? usd(e.cost) : "–")}
+      ${kv("Envío (" + (e.weight_oz ?? "–") + " oz)", e.ship != null ? usd(e.ship) : "–")}${kv("Ganancia requerida", e.required != null ? usd(e.required) : "–")}${kv("Ganancia al precio", e.profit_price != null ? usd(e.profit_price) : "–")}
+      ${kv("Prueba " + (D.config.min_discount_pct) + "% (" + (e.test_price != null ? usd(e.test_price) : "–") + ")", e.profit_test != null ? usd(e.profit_test) : "–")}
+    </div>
+    ${e.accept != null ? `<div class="ex"><div class="a">Se acepta sola desde<b>${usd(e.accept)}</b>${e.accept_pct_off}% menos que el precio</div><div class="p">Pendiente<b>${e.decline < e.accept - 0.01 ? usd(e.decline + 0.01) + " – " + usd(e.accept - 0.01) : "ninguna"}</b>para que decidas</div><div class="d">Se rechaza sola<b>${usd(e.decline)} o menos</b></div></div>` : ""}
     <div class="divider"></div>
     <h2>Regla propia para este SKU</h2>
+    <p class="desc">Déjalo vacío para usar el cálculo. Si pones una aceptación propia, el producto lleva botón aunque no pase la prueba.</p>
     <div class="grid2" style="margin-top:8px">
-      <div><label class="f">Aceptar automáticamente desde ($)</label><input type="number" step="0.01" id="kAcc" value="${r.accept_price ?? ""}" placeholder="General: ${t.accept.toFixed(2)}"></div>
-      <div><label class="f">Rechazar por debajo de ($)</label><input type="number" step="0.01" id="kDec" value="${r.decline_price ?? ""}" placeholder="General: ${t.decline.toFixed(2)}"></div>
+      <div><label class="f">Aceptar automáticamente desde ($)</label><input type="number" step="0.01" id="kAcc" value="${r.accept_price ?? ""}" placeholder="${e.accept != null ? "Cálculo: " + e.accept.toFixed(2) : ""}"></div>
+      <div><label class="f">Rechazar desde ($ o menos)</label><input type="number" step="0.01" id="kDec" value="${r.decline_price ?? ""}" placeholder="${e.decline != null ? "Cálculo: " + e.decline.toFixed(2) : ""}"></div>
     </div>
     <label class="sw"><input type="checkbox" id="kDis" ${r.disabled ? "checked" : ""}><span class="t"></span><span class="l"><b>Sin botón de oferta para este SKU</b></span></label>
     <div class="row"><button class="btn" id="kSave">Guardar regla</button></div>
     <div class="divider"></div>
     <h2>Probar una oferta</h2>
-    <p class="desc">Simula lo que pasaría si un cliente ofrece este precio. No se envía nada al cliente (si se acepta, la orden de prueba se crea y se borra al instante).</p>
+    <p class="desc">Simula lo que pasaría si un cliente ofrece este precio. No se le envía nada a nadie (si se acepta, la orden de prueba se crea y se borra al instante).</p>
     <div class="row"><input type="number" step="0.01" id="kOffer" placeholder="Oferta $" style="max-width:160px"><button class="btn sec2" id="kTest">Probar</button></div>
     <div id="kRes" class="simres"></div>`;
   $("kSave").onclick = async () => {
@@ -542,7 +600,7 @@ async function findSku() {
     $("kTest").disabled = true; $("kRes").innerHTML = `<span class="muted">Probando…</span>`;
     try {
       const r = await api("admin_simulate", { variant_id: v.variant_id, offer: Number($("kOffer").value), qty: 1 });
-      const m = { accepted: ["ok", "Se aceptaría automáticamente" + (r.draft ? ` (orden de prueba ${esc(r.draft)} creada por ${usd(r.subtotal)} y borrada)` : "")], declined: ["bad", "Se rechazaría automáticamente"], decline: ["bad", "Se rechazaría automáticamente"], pending: ["warn", "Quedaría pendiente para que la revises"] }[r.result];
+      const m = { not_eligible: ["warn", "Este producto no lleva botón"], accepted: ["ok", "Se aceptaría automáticamente" + (r.draft ? ` (orden de prueba ${esc(r.draft)} creada por ${usd(r.subtotal)} y borrada)` : "")], declined: ["bad", "Se rechazaría automáticamente"], decline: ["bad", "Se rechazaría automáticamente"], pending: ["warn", "Quedaría pendiente para que la revises"] }[r.result];
       $("kRes").innerHTML = `<div class="banner ${m[0]}"><div><b>${m[1]}</b><br><span class="pct">${esc(r.reason ?? "")}</span></div></div>`;
     } catch (x) { $("kRes").innerHTML = `<div class="banner bad">${esc(x.message)}</div>`; }
     $("kTest").disabled = false;

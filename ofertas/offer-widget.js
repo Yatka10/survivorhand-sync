@@ -136,13 +136,30 @@
     else form.appendChild(host);
   }
 
+  var elig = {};
+  function checkVariant(v, cb) {
+    if (!v) return cb(false);
+    if (elig[v.id] !== undefined) return cb(elig[v.id]);
+    try {
+      var c = JSON.parse(sessionStorage.getItem("shOfferEl" + v.id) || "null");
+      if (c && Date.now() - c.t < 5 * 60000) { elig[v.id] = c.ok; return cb(c.ok); }
+    } catch (e) {}
+    elig[v.id] = false;
+    post({ action: "check", variant_id: v.id }).then(function (r) {
+      elig[v.id] = !!r.eligible;
+      try { sessionStorage.setItem("shOfferEl" + v.id, JSON.stringify({ t: Date.now(), ok: elig[v.id] })); } catch (e) {}
+      cb(elig[v.id]);
+    }).catch(function () { cb(false); });
+  }
   function refresh() {
     var form = findForm();
     if (!form) return;
     if (!host || !document.documentElement.contains(host)) { host = null; mount(form); }
     var v = currentVariant(form);
     lastVariant = v;
-    host.style.display = eligible(v) ? "block" : "none";
+    host.style.display = "none";
+    if (!eligible(v)) return;
+    checkVariant(v, function (ok) { if (lastVariant && lastVariant.id === v.id) host.style.display = ok ? "block" : "none"; });
   }
 
   // ---------------- modal ----------------
@@ -161,7 +178,7 @@
   function el(html) { var d = document.createElement("div"); d.innerHTML = html; return d.firstChild; }
   function openModal() {
     var v = currentVariant(findForm());
-    if (!eligible(v)) return;
+    if (!eligible(v) || !elig[v.id]) return;
     close();
     var price = v.price / 100;
     var img = (v.featured_image && v.featured_image.src) || product.featured_image || "";
