@@ -265,7 +265,7 @@
         </div>
       </div>
       <div class="sec">
-        <div class="info"><h3>Ganancia requerida (tabla BRK)</h3><p>Según el costo del artículo (Std $, o Sale $ si tiene). Los packs (N) en el SKU multiplican costo y MAP. Se suman los ajustes por peso y overall.</p></div>
+        <div class="info"><h3>Ganancia requerida (tabla BRK Shopify)</h3><p>Según el costo del artículo (Std $, o Sale $ si tiene). Los packs (N) en el SKU multiplican costo y MAP. Se suman los ajustes por peso y overall.</p></div>
         <div class="card">
           <div class="grid2" style="margin-bottom:12px">
             <div><label class="f">Ajuste por peso (+$)</label><input type="number" id="rWx" min="0" step="0.01"></div>
@@ -278,20 +278,18 @@
         </div>
       </div>
       <div class="sec">
-        <div class="info"><h3>Costos de vender en Shopify</h3><p>Ganancia = precio − Card Handling Fee − cargos fijos − costo − envío que pagas tú (igual que la calculadora de Shopify).</p></div>
+        <div class="info"><h3>Costos de vender en Shopify</h3><p>Como la skill precios-shopify: ganancia = precio − 8% − $0.50 − costo − envío. Hasta 15 oz el envío es free (lo pagas tú). Desde 2 lb el envío se cobra al cliente y solo cuenta el 8% de ese envío. Entre 15 oz y 2 lb, o más de 39 lb, no aplica.</p></div>
         <div class="card">
           <div class="grid2">
             <div><label class="f">Card Handling Fee (% del precio)</label><input type="number" id="rFeeP" min="0" step="0.01"></div>
-            <div><label class="f">Cargos fijos por orden ($)</label><input type="number" id="rFeeF" min="0" step="0.01"><div class="help">0.30 + 0.10 + 0.10 = 0.50</div></div>
+            <div><label class="f">Cargos fijos por orden ($)</label><input type="number" id="rFeeF" min="0" step="0.01"><div class="help">Shopify 0.30 + Auth 0.10 + Batch 0.10 = 0.50</div></div>
           </div>
           <label class="f" style="margin-top:12px">Free shipping hasta 15 oz: costo según el peso del producto en Shopify</label>
           <div class="tbl"><table><thead><tr><th>Hasta (oz)</th><th>Costo ($)</th><th></th></tr></thead><tbody id="sTbl"></tbody></table></div>
           <div class="row" style="margin-top:8px"><button class="btn sec2" id="sAdd">+ Agregar fila</button></div>
-          <div class="grid2" style="margin-top:10px">
-            <div><label class="f">2 lb o más que cabe en la tabla de control ($)</label><input type="number" id="rCtl" min="0" step="0.01"><div class="help">Free shipping. Sin medidas en Shopify también se usa este valor.</div></div>
-            <div><label class="f">2 lb o más fuera de la tabla de control ($)</label><input type="number" id="rShipOver" min="0" step="0.01"><div class="help">0 = lo paga el cliente (Charged = Cost).</div></div>
-            <div><label class="f">Media Mail, libros hasta 1 lb ($)</label><input type="number" id="rMM" min="0" step="0.01"></div>
-          </div>
+          <label class="f" style="margin-top:14px">2 lb o más: envío cobrado al cliente, según el peso en lista</label>
+          <div class="tbl" style="max-height:300px"><table><thead><tr><th>Peso (lb)</th><th>Envío ($)</th><th></th></tr></thead><tbody id="hTbl"></tbody></table></div>
+          <div class="row" style="margin-top:8px"><button class="btn sec2" id="hAdd">+ Agregar fila</button></div>
         </div>
       </div>
       <div class="sec">
@@ -504,31 +502,33 @@ function rowsHtml(rows, k1, k2) {
 function renderTables() {
   $("pTbl").innerHTML = rowsHtml(C.profit_table, "max", "profit");
   $("sTbl").innerHTML = rowsHtml(C.ship_table, "max_oz", "cost");
+  $("hTbl").innerHTML = rowsHtml(C.heavy_table, "lb", "cost");
 }
 function bindTable(id, key, blank) {
   $(id).addEventListener("input", (e) => { const t = e.target; if (t.dataset.k) { C[key][+t.dataset.i][t.dataset.k] = Number(t.value); dirty(); } });
   $(id).addEventListener("click", (e) => { const b = e.target.closest("button[data-del]"); if (b) { C[key].splice(+b.dataset.del, 1); renderTables(); dirty(); } });
 }
-bindTable("pTbl", "profit_table"); bindTable("sTbl", "ship_table");
+bindTable("pTbl", "profit_table"); bindTable("sTbl", "ship_table"); bindTable("hTbl", "heavy_table");
+$("hAdd").onclick = () => { C.heavy_table.push({ lb: 0, cost: 0 }); renderTables(); dirty(); };
 $("pAdd").onclick = () => { C.profit_table.push({ max: 0, profit: 0 }); renderTables(); dirty(); };
 $("sAdd").onclick = () => { C.ship_table.push({ max_oz: 0, cost: 0 }); renderTables(); dirty(); };
 function fillCfg() {
   C = JSON.parse(JSON.stringify(C));
   $("rMap").checked = !!C.only_map; $("rDisc").value = C.min_discount_pct; $("rMin").value = C.min_price;
   $("rExtra").value = C.extra_profit; $("rBand").value = C.pending_band_pct;
-  $("rFeeP").value = C.fee_pct; $("rFeeF").value = C.fee_fixed; $("rShipOver").value = C.ship_over;
-  $("rCtl").value = C.control_cost; $("rMM").value = C.media_mail_cost; $("rWx").value = C.w_extra; $("rWlb").value = C.w_extra_from_lb; $("rO24").value = C.ov24_extra; $("rO38").value = C.ov38_extra;
+  $("rFeeP").value = C.fee_pct; $("rFeeF").value = C.fee_fixed;
+  $("rWx").value = C.w_extra; $("rWlb").value = C.w_extra_from_lb; $("rO24").value = C.ov24_extra; $("rO38").value = C.ov38_extra;
   $("rMax").value = C.max_per_buyer; $("rHours").value = C.pay_hours; $("rBtn").value = C.button_text;
   C.exclude_sku_contains = [...(C.exclude_sku_contains ?? [])];
-  C.profit_table = (C.profit_table ?? []).map((r) => ({ ...r })); C.ship_table = (C.ship_table ?? []).map((r) => ({ ...r }));
+  C.profit_table = (C.profit_table ?? []).map((r) => ({ ...r })); C.ship_table = (C.ship_table ?? []).map((r) => ({ ...r })); C.heavy_table = (C.heavy_table ?? []).map((r) => ({ ...r }));
   renderChips(); renderTables(); cOrig = JSON.stringify(cfgFromForm()); dirty();
 }
 function cfgFromForm() {
   if (!C) return null;
   return { enabled: !!D?.config?.enabled, only_map: $("rMap").checked, min_discount_pct: num("rDisc"), min_price: num("rMin"),
-    extra_profit: num("rExtra"), pending_band_pct: num("rBand"), fee_pct: num("rFeeP"), fee_fixed: num("rFeeF"), ship_over: num("rShipOver"),
-    control_cost: num("rCtl"), media_mail_cost: num("rMM"), w_extra: num("rWx"), w_extra_from_lb: num("rWlb"), ov24_extra: num("rO24"), ov38_extra: num("rO38"),
-    profit_table: C.profit_table, ship_table: C.ship_table,
+    extra_profit: num("rExtra"), pending_band_pct: num("rBand"), fee_pct: num("rFeeP"), fee_fixed: num("rFeeF"),
+    w_extra: num("rWx"), w_extra_from_lb: num("rWlb"), ov24_extra: num("rO24"), ov38_extra: num("rO38"),
+    profit_table: C.profit_table, ship_table: C.ship_table, heavy_table: C.heavy_table,
     max_per_buyer: num("rMax"), pay_hours: num("rHours"), button_text: $("rBtn").value, exclude_sku_contains: C.exclude_sku_contains };
 }
 function renderChips() {
