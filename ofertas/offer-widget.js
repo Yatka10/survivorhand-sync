@@ -134,6 +134,13 @@
       wrap.insertBefore(host, pay ? pay.nextSibling : anchor.nextSibling);
     } else if (anchor) anchor.parentNode.insertBefore(host, anchor.nextSibling);
     else form.appendChild(host);
+    // si los botones del tema van en fila (Add to cart + Buy it now lado a lado), el de ofertas va en su propia fila debajo
+    try {
+      var par = host.parentNode, pcs = getComputedStyle(par);
+      if (par !== form && ((pcs.display.indexOf("flex") >= 0 && pcs.flexDirection.indexOf("row") === 0) || (pcs.display.indexOf("grid") >= 0 && pcs.gridTemplateColumns.split(" ").length > 1))) {
+        par.parentNode.insertBefore(host, par.nextSibling);
+      }
+    } catch (e) {}
   }
 
   var elig = {};
