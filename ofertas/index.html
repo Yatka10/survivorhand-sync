@@ -245,17 +245,17 @@
     <!-- REGLAS -->
     <section id="v-reglas" style="display:none">
       <div class="sec">
-        <div class="info"><h3>Qué productos llevan el botón</h3><p>Como el Best Offer de eBay: se prueba el precio de Shopify con el descuento mínimo. Si con ese descuento todavía queda la ganancia requerida, el producto aplica; si no alcanza, no lleva botón.</p></div>
+        <div class="info"><h3>Qué productos llevan el botón</h3><p>Igual que el Best Offer de eBay: la prueba es <b>MAP − 5%</b>. Si a ese precio todavía queda la ganancia requerida, aplica Best Offer; si no alcanza (4.99% o menos), no lleva botón.</p></div>
         <div class="card">
           <label class="sw"><input type="checkbox" id="rMap"><span class="t"></span><span class="l"><b>Solo productos con MAP</b><span>El MAP y el costo salen del QuantityInStock de BRK.</span></span></label>
           <div class="grid2" style="margin-top:6px">
-            <div><label class="f">Descuento mínimo que se le asegura al cliente (%)</label><input type="number" id="rDisc" min="0" max="90" step="0.01"><div class="help">Ej. 5: si con 5% menos no queda la ganancia (o sea, solo se puede dar 4.99% o menos), no aplica.</div></div>
+            <div><label class="f">Prueba: MAP menos (%)</label><input type="number" id="rDisc" min="0" max="90" step="0.01"><div class="help">Ej. 5: si con 5% menos no queda la ganancia (o sea, solo se puede dar 4.99% o menos), no aplica.</div></div>
             <div><label class="f">Solo productos desde ($)</label><input type="number" id="rMin" min="0" step="0.01"><div class="help">0 = sin mínimo de precio.</div></div>
           </div>
         </div>
       </div>
       <div class="sec">
-        <div class="info"><h3>Aceptar y rechazar solas</h3><p>Se acepta sola cualquier oferta que deje la ganancia requerida (el precio más bajo posible, al centavo). Lo de abajo se rechaza solo, igual que el "Minimum offer" de eBay (aceptación − $0.01).</p></div>
+        <div class="info"><h3>Auto accept y Minimum offer</h3><p>Como en eBay: <b>Auto accept</b> = el precio más bajo (al centavo) que deja la ganancia requerida. <b>Minimum offer</b> = Auto accept − $0.01: lo de abajo se rechaza solo.</p></div>
         <div class="card">
           <div class="grid2">
             <div><label class="f">Ganancia extra sobre la tabla ($)</label><input type="number" id="rExtra" min="0" step="0.01"><div class="help">Se suma a la ganancia requerida para aceptar. 0 = exactamente la tabla.</div></div>
@@ -265,23 +265,33 @@
         </div>
       </div>
       <div class="sec">
-        <div class="info"><h3>Ganancia requerida (tabla BRK)</h3><p>Según el costo del artículo (Std $, o Sale $ si tiene). Los packs (N) en el SKU multiplican costo y MAP.</p></div>
+        <div class="info"><h3>Ganancia requerida (tabla BRK)</h3><p>Según el costo del artículo (Std $, o Sale $ si tiene). Los packs (N) en el SKU multiplican costo y MAP. Se suman los ajustes por peso y overall.</p></div>
         <div class="card">
+          <div class="grid2" style="margin-bottom:12px">
+            <div><label class="f">Ajuste por peso (+$)</label><input type="number" id="rWx" min="0" step="0.01"></div>
+            <div><label class="f">…desde (lb en lista)</label><input type="number" id="rWlb" min="0" step="0.1"></div>
+            <div><label class="f">Overall 24" a 37.99" (+$)</label><input type="number" id="rO24" min="0" step="0.01"></div>
+            <div><label class="f">Overall 38" o más (+$)</label><input type="number" id="rO38" min="0" step="0.01"><div class="help">El overall es la medida más larga del paquete (metacampos Length/Width/Height).</div></div>
+          </div>
           <div class="tbl"><table><thead><tr><th>Costo hasta ($)</th><th>Ganancia ($)</th><th></th></tr></thead><tbody id="pTbl"></tbody></table></div>
           <div class="row" style="margin-top:8px"><button class="btn sec2" id="pAdd">+ Agregar fila</button></div>
         </div>
       </div>
       <div class="sec">
-        <div class="info"><h3>Costos de vender en Shopify</h3><p>Se restan del precio para calcular la ganancia de cada oferta.</p></div>
+        <div class="info"><h3>Costos de vender en Shopify</h3><p>Ganancia = precio − Card Handling Fee − cargos fijos − costo − envío que pagas tú (igual que la calculadora de Shopify).</p></div>
         <div class="card">
           <div class="grid2">
-            <div><label class="f">Comisión de pago (%)</label><input type="number" id="rFeeP" min="0" step="0.01"></div>
-            <div><label class="f">Comisión fija por orden ($)</label><input type="number" id="rFeeF" min="0" step="0.01"></div>
+            <div><label class="f">Card Handling Fee (% del precio)</label><input type="number" id="rFeeP" min="0" step="0.01"></div>
+            <div><label class="f">Cargos fijos por orden ($)</label><input type="number" id="rFeeF" min="0" step="0.01"><div class="help">0.30 + 0.10 + 0.10 = 0.50</div></div>
           </div>
-          <label class="f" style="margin-top:12px">Costo de envío que pagas tú, según el peso del producto en Shopify</label>
+          <label class="f" style="margin-top:12px">Free shipping hasta 15 oz: costo según el peso del producto en Shopify</label>
           <div class="tbl"><table><thead><tr><th>Hasta (oz)</th><th>Costo ($)</th><th></th></tr></thead><tbody id="sTbl"></tbody></table></div>
           <div class="row" style="margin-top:8px"><button class="btn sec2" id="sAdd">+ Agregar fila</button></div>
-          <div style="margin-top:10px; max-width:320px"><label class="f">Productos más pesados que la tabla ($)</label><input type="number" id="rShipOver" min="0" step="0.01"><div class="help">0 = el cliente paga ese envío.</div></div>
+          <div class="grid2" style="margin-top:10px">
+            <div><label class="f">2 lb o más que cabe en la tabla de control ($)</label><input type="number" id="rCtl" min="0" step="0.01"><div class="help">Free shipping. Sin medidas en Shopify también se usa este valor.</div></div>
+            <div><label class="f">2 lb o más fuera de la tabla de control ($)</label><input type="number" id="rShipOver" min="0" step="0.01"><div class="help">0 = lo paga el cliente (Charged = Cost).</div></div>
+            <div><label class="f">Media Mail, libros hasta 1 lb ($)</label><input type="number" id="rMM" min="0" step="0.01"></div>
+          </div>
         </div>
       </div>
       <div class="sec">
@@ -507,6 +517,7 @@ function fillCfg() {
   $("rMap").checked = !!C.only_map; $("rDisc").value = C.min_discount_pct; $("rMin").value = C.min_price;
   $("rExtra").value = C.extra_profit; $("rBand").value = C.pending_band_pct;
   $("rFeeP").value = C.fee_pct; $("rFeeF").value = C.fee_fixed; $("rShipOver").value = C.ship_over;
+  $("rCtl").value = C.control_cost; $("rMM").value = C.media_mail_cost; $("rWx").value = C.w_extra; $("rWlb").value = C.w_extra_from_lb; $("rO24").value = C.ov24_extra; $("rO38").value = C.ov38_extra;
   $("rMax").value = C.max_per_buyer; $("rHours").value = C.pay_hours; $("rBtn").value = C.button_text;
   C.exclude_sku_contains = [...(C.exclude_sku_contains ?? [])];
   C.profit_table = (C.profit_table ?? []).map((r) => ({ ...r })); C.ship_table = (C.ship_table ?? []).map((r) => ({ ...r }));
@@ -516,6 +527,7 @@ function cfgFromForm() {
   if (!C) return null;
   return { enabled: !!D?.config?.enabled, only_map: $("rMap").checked, min_discount_pct: num("rDisc"), min_price: num("rMin"),
     extra_profit: num("rExtra"), pending_band_pct: num("rBand"), fee_pct: num("rFeeP"), fee_fixed: num("rFeeF"), ship_over: num("rShipOver"),
+    control_cost: num("rCtl"), media_mail_cost: num("rMM"), w_extra: num("rWx"), w_extra_from_lb: num("rWlb"), ov24_extra: num("rO24"), ov38_extra: num("rO38"),
     profit_table: C.profit_table, ship_table: C.ship_table,
     max_per_buyer: num("rMax"), pay_hours: num("rHours"), button_text: $("rBtn").value, exclude_sku_contains: C.exclude_sku_contains };
 }
@@ -527,7 +539,7 @@ $("rExAdd").onclick = () => { const v = $("rExIn").value.trim(); if (v && !C.exc
 $("rExIn").onkeydown = (e) => { if (e.key === "Enter") $("rExAdd").click(); };
 function dirty() {
   const d = num("rDisc"), band = num("rBand");
-  $("rEx").innerHTML = `Ejemplo: producto con MAP y precio $159.00. Prueba: $159.00 − ${d}% = <code>${usd(159 * (1 - d / 100))}</code>. Si a ese precio queda la ganancia requerida, lleva botón. Si la aceptación da, por ejemplo, <code>$124.05</code>: ofertas de $124.05 o más se aceptan solas` +
+  $("rEx").innerHTML = `Ejemplo (como BE91594 en eBay): MAP $159.00 → prueba MAP − ${d}% = <code>${usd(159 * (1 - d / 100))}</code>. Si a ese precio queda la ganancia requerida, aplica. Si el Auto accept da, por ejemplo, <code>$124.05</code>: ofertas de $124.05 o más se aceptan solas` +
     (band > 0 ? `; entre <code>${usd(124.05 * (1 - band / 100))}</code> y $124.04 quedan pendientes; menos que eso se rechaza.` : `; $124.04 o menos se rechaza sola.`);
   $("savebar").classList.toggle("show", !!C && JSON.stringify(cfgFromForm()) !== cOrig);
 }
@@ -574,10 +586,11 @@ async function findSku() {
     <div class="banner ${e.eligible ? "ok" : "warn"}" style="margin-top:12px"><div><b>${e.eligible ? "Lleva botón de oferta" : "No lleva botón"}</b><br>${esc(e.reason ?? "")}</div></div>
     <div class="kpis" style="margin-top:4px">
       ${kv("Precio Shopify", usd(e.price))}${kv("MAP", e.map ? usd(e.map) : "–")}${kv("Costo BRK" + (e.source ? " (" + e.source + (e.pack > 1 ? " ×" + e.pack : "") + ")" : ""), e.cost != null ? usd(e.cost) : "–")}
-      ${kv("Envío (" + (e.weight_oz ?? "–") + " oz)", e.ship != null ? usd(e.ship) : "–")}${kv("Ganancia requerida", e.required != null ? usd(e.required) : "–")}${kv("Ganancia al precio", e.profit_price != null ? usd(e.profit_price) : "–")}
-      ${kv("Prueba " + (D.config.min_discount_pct) + "% (" + (e.test_price != null ? usd(e.test_price) : "–") + ")", e.profit_test != null ? usd(e.profit_test) : "–")}
+      ${kv("Envío · " + (e.weight_oz ?? "–") + " oz" + (e.dims ? " · " + e.dims.join("×") + " in" : "") + (e.ship_case ? " · " + e.ship_case : ""), e.ship != null ? usd(e.ship) : "–")}
+      ${kv("Ganancia requerida" + (e.required_adj && e.required_adj.length ? " (" + usd(e.required_base) + " " + e.required_adj.join(" ") + ")" : ""), e.required != null ? usd(e.required) : "–")}${kv("Ganancia al precio", e.profit_price != null ? usd(e.profit_price) : "–")}
+      ${kv("Prueba " + (e.test_base || "MAP") + " − " + (D.config.min_discount_pct) + "% (" + (e.test_price != null ? usd(e.test_price) : "–") + ")", e.profit_test != null ? usd(e.profit_test) : "–")}
     </div>
-    ${e.accept != null ? `<div class="ex"><div class="a">Se acepta sola desde<b>${usd(e.accept)}</b>${e.accept_pct_off}% menos que el precio</div><div class="p">Pendiente<b>${e.decline < e.accept - 0.01 ? usd(e.decline + 0.01) + " – " + usd(e.accept - 0.01) : "ninguna"}</b>para que decidas</div><div class="d">Se rechaza sola<b>${usd(e.decline)} o menos</b></div></div>` : ""}
+    ${e.accept != null ? `<div class="ex"><div class="a">Auto accept<b>${usd(e.accept)}</b>${e.accept_pct_off}% menos que el precio</div><div class="p">Pendiente<b>${e.decline < e.accept - 0.01 ? usd(e.decline + 0.01) + " – " + usd(e.accept - 0.01) : "ninguna"}</b>para que decidas</div><div class="d">Minimum offer (rechaza)<b>${usd(e.decline)} o menos</b></div></div>` : ""}
     <div class="divider"></div>
     <h2>Regla propia para este SKU</h2>
     <p class="desc">Déjalo vacío para usar el cálculo. Si pones una aceptación propia, el producto lleva botón aunque no pase la prueba.</p>
