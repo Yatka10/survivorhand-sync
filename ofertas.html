@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+
+
+<meta name="shopify-api-key" content="0b48e649a3511bfbfee7ccbc0c30ec79">
+<script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ofertas · Survivorhand Sync</title>
+<link rel="icon" href="logo.svg">
+<style>
+  :root {
+    --bg:#f1f2f4; --card:#fff; --ink:#303030; --ink2:#616161; --mute:#8a8a8a; --line:#e3e3e3; --soft:#f7f7f7;
+    --green:#16a34a; --green-d:#14532d; --green-l:#dcfce7; --blue:#005bd3; --amber:#b28400; --amber-l:#fff1cc;
+    --red:#c70a24; --red-l:#fee9e8; --r:12px;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:13px/1.5 Inter, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:1080px; margin:0 auto; padding:20px 20px 90px; }
+  /* encabezado */
+  .top { display:flex; align-items:center; gap:14px; margin-bottom:16px; flex-wrap:wrap; }
+  .top img { width:44px; height:44px; border-radius:11px; box-shadow:0 1px 3px rgba(0,0,0,.15); }
+  .top h1 { margin:0; font-size:20px; font-weight:650; letter-spacing:-.2px; }
+  .top .sub { color:var(--ink2); font-size:13px; }
+  .top .grow { flex:1; }
+  .pill { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:99px; font-size:12px; font-weight:550; background:#e3e3e3; color:#4a4a4a; }
+  .pill.ok { background:var(--green-l); color:#0c5132; } .pill.warn { background:var(--amber-l); color:#5e4200; } .pill.bad { background:var(--red-l); color:#8e0b21; } .pill.info { background:#e0f0ff; color:#00428f; }
+  .dot { width:7px; height:7px; border-radius:50%; background:currentColor; }
+  /* pestañas */
+  .tabs { display:flex; gap:4px; background:#e3e3e3; padding:3px; border-radius:10px; width:max-content; margin-bottom:16px; }
+  .tabs button { border:0; background:transparent; padding:7px 16px; border-radius:8px; font:inherit; font-weight:550; color:var(--ink2); cursor:pointer; }
+  .tabs button.act { background:#fff; color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.12); }
+  /* tarjetas */
+  .card { background:var(--card); border-radius:var(--r); box-shadow:0 1px 0 rgba(0,0,0,.07), 0 0 0 1px rgba(0,0,0,.04); padding:18px; margin-bottom:14px; }
+  .card h2 { margin:0 0 4px; font-size:14px; font-weight:650; }
+  .card .desc { color:var(--ink2); margin:0 0 14px; }
+  .sec { display:grid; grid-template-columns:260px 1fr; gap:22px; margin-bottom:18px; }
+  .sec > .info h3 { margin:2px 0 4px; font-size:14px; font-weight:650; }
+  .sec > .info p { margin:0; color:var(--ink2); }
+  .step { display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--green-d); color:#fff; font-size:12px; font-weight:700; margin-right:6px; }
+  @media (max-width:820px) { .sec { grid-template-columns:1fr; gap:8px; } }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; } @media (max-width:640px) { .grid2 { grid-template-columns:1fr; } }
+  .divider { height:1px; background:var(--line); margin:14px -18px; }
+  /* formularios */
+  label.f { display:block; font-size:12px; color:var(--ink2); margin-bottom:5px; font-weight:500; }
+  input[type=text], input[type=password], input[type=number], select { width:100%; height:34px; padding:0 10px; border:1px solid #8a8a8a66; border-radius:8px; font:inherit; background:#fff; color:var(--ink); }
+  input:focus, select:focus { outline:2px solid #005bd3; outline-offset:0; border-color:transparent; }
+  .help { color:var(--mute); font-size:12px; margin-top:4px; }
+  /* interruptor */
+  .sw { display:flex; align-items:flex-start; gap:12px; padding:10px 0; cursor:pointer; }
+  .sw + .sw { border-top:1px solid var(--soft); }
+  .sw input { display:none; }
+  .sw .t { flex:0 0 36px; height:20px; border-radius:99px; background:#c9c9c9; position:relative; transition:.15s; margin-top:1px; }
+  .sw .t::after { content:""; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:#fff; transition:.15s; box-shadow:0 1px 2px rgba(0,0,0,.25); }
+  .sw input:checked + .t { background:var(--green); } .sw input:checked + .t::after { left:18px; }
+  .sw .l b { display:block; font-weight:550; } .sw .l span { color:var(--ink2); font-size:12px; }
+  /* botones */
+  .btn { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 14px; border-radius:8px; border:0; font:inherit; font-weight:600; cursor:pointer; background:#303030; color:#fff; box-shadow:inset 0 -1px 0 rgba(0,0,0,.4); }
+  .btn:hover { background:#1a1a1a; }
+  .btn.sec2 { background:#fff; color:var(--ink); box-shadow:0 0 0 1px #d4d4d4, 0 1px 0 #d4d4d4; } .btn.sec2:hover { background:var(--soft); }
+  .btn.green { background:var(--green); } .btn.green:hover { background:#15803d; }
+  .btn.red { background:var(--red); }
+  .btn.plain { background:transparent; color:var(--blue); box-shadow:none; padding:0 6px; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .seg { display:inline-flex; border:1px solid #d4d4d4; border-radius:8px; overflow:hidden; }
+  .seg button { border:0; background:#fff; padding:7px 12px; font:inherit; cursor:pointer; color:var(--ink2); }
+  .seg button + button { border-left:1px solid #d4d4d4; }
+  .seg button.act { background:var(--green-d); color:#fff; font-weight:600; }
+  /* KPIs y tablas */
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:10px; }
+  .kpi { background:var(--soft); border-radius:10px; padding:12px; }
+  .kpi b { display:block; font-size:22px; font-weight:650; font-variant-numeric:tabular-nums; } .kpi span { color:var(--ink2); font-size:12px; }
+  .kpi.hl { background:var(--green-l); }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; font-weight:550; color:var(--ink2); font-size:12px; padding:8px 10px; background:var(--soft); border-bottom:1px solid var(--line); white-space:nowrap; }
+  td { padding:9px 10px; border-bottom:1px solid var(--soft); white-space:nowrap; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  tr.click { cursor:pointer; } tr.click:hover td { background:#fafafa; }
+  .tbl { border:1px solid var(--line); border-radius:10px; overflow:auto; }
+  .up { color:#0c5132; font-weight:600; } .down { color:var(--red); font-weight:600; }
+  .muted { color:var(--mute); }
+  pre { background:#1a1a1a; color:#e3e3e3; padding:12px; border-radius:8px; font-size:12px; max-height:280px; overflow:auto; white-space:pre-wrap; margin:0; }
+  /* reglas dinámicas */
+  .rule { display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap; } .rule select { width:140px; } .rule input { width:80px; }
+  .rule span { color:var(--ink2); }
+  .frule { display:grid; grid-template-columns:1fr 150px 1fr 32px; gap:8px; margin-bottom:8px; }
+  .x { width:32px; height:32px; border:0; border-radius:8px; background:transparent; cursor:pointer; color:var(--mute); font-size:18px; } .x:hover { background:var(--red-l); color:var(--red); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .chip { background:#e3e3e3; border-radius:6px; padding:2px 4px 2px 8px; display:inline-flex; align-items:center; gap:4px; font-size:12px; }
+  .chip button { border:0; background:transparent; cursor:pointer; color:var(--ink2); font-size:14px; line-height:1; }
+  .checks { display:flex; gap:18px; flex-wrap:wrap; } .checks label { display:flex; align-items:center; gap:6px; cursor:pointer; }
+  .banner { border-radius:10px; padding:12px 14px; margin-bottom:14px; display:flex; gap:10px; align-items:flex-start; }
+  .banner.warn { background:var(--amber-l); color:#4f3a00; } .banner.bad { background:var(--red-l); color:#5e0614; } .banner.ok { background:var(--green-l); color:#0c3e24; } .banner.info { background:#eaf4ff; color:#00305e; }
+  .example { background:var(--soft); border-radius:8px; padding:10px 12px; font-size:12px; color:var(--ink2); margin-top:10px; }
+  .example code { background:#fff; border:1px solid var(--line); border-radius:4px; padding:0 4px; color:var(--ink); }
+  /* barra de guardado */
+  .savebar { position:fixed; left:0; right:0; bottom:0; background:#1a1a1a; color:#fff; padding:12px 20px; display:none; align-items:center; gap:10px; z-index:10; box-shadow:0 -4px 16px rgba(0,0,0,.2); }
+  .savebar.show { display:flex; }
+  .savebar .grow { flex:1; font-weight:550; }
+  .savebar .btn.sec2 { background:#3a3a3a; color:#fff; box-shadow:none; }
+  .empty { text-align:center; padding:28px; color:var(--ink2); }
+  .checklist div { display:flex; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid var(--soft); }
+  .checklist i { font-style:normal; width:20px; height:20px; border-radius:50%; display:inline-grid; place-items:center; font-size:12px; background:#e3e3e3; color:#616161; }
+  .checklist i.ok { background:var(--green); color:#fff; }
+  .toast { position:fixed; bottom:76px; left:50%; transform:translateX(-50%); background:#1a1a1a; color:#fff; padding:10px 16px; border-radius:10px; font-weight:550; display:none; z-index:20; }
+  .toast.bad { background:var(--red); }
+
+#tabs{max-width:100%;overflow-x:auto;scrollbar-width:none;box-sizing:border-box}
+#tabs::-webkit-scrollbar{display:none}
+#tabs button{flex:none}
+</style>
+<style>
+  /* ---- Ofertas ---- */
+  .top a.back { color:var(--blue); text-decoration:none; font-weight:550; }
+  .thumb { width:38px; height:38px; border-radius:7px; object-fit:contain; background:#fafafa; border:1px solid var(--line); flex:none; }
+  .prod { display:flex; gap:10px; align-items:center; min-width:240px; max-width:380px; }
+  .prod .tt { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-weight:550; }
+  .prod .sk { color:var(--mute); font-size:12px; }
+  .acts { display:flex; gap:6px; flex-direction:column; align-items:stretch; }
+  .acts .btn { justify-content:center; text-decoration:none; }
+  #offTbl .pill { white-space:nowrap; }
+  #offTbl td { white-space:normal; vertical-align:top; }
+  #offTbl td.d { white-space:nowrap; color:var(--ink2); font-size:12px; }
+  #offTbl td.st { max-width:190px; }
+  #offTbl td.cl { max-width:200px; word-break:break-word; }
+  #offTbl td.n { white-space:nowrap; }
+  #offTbl .prod { min-width:200px; max-width:300px; }
+  .acts .btn { height:28px; padding:0 10px; font-size:12px; }
+  .filters { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
+  .filters input { max-width:260px; }
+  .filters .seg { max-width:100%; overflow-x:auto; scrollbar-width:none; }
+  .filters .seg::-webkit-scrollbar { display:none; }
+  .filters .seg button { white-space:nowrap; flex:none; }
+  .seg button .c { display:inline-block; min-width:18px; padding:0 5px; margin-left:4px; border-radius:99px; background:#e3e3e3; color:#303030; font-size:11px; font-weight:600; }
+  .seg button.act .c { background:rgba(255,255,255,.25); color:#fff; }
+  .pct { color:var(--mute); font-size:12px; }
+  .note { white-space:normal; color:var(--ink2); font-size:12px; max-width:260px; }
+  .pager { display:flex; justify-content:space-between; align-items:center; margin-top:10px; color:var(--ink2); }
+  .ex { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:12px; }
+  .ex div { border-radius:10px; padding:10px 12px; font-size:12px; }
+  .ex b { display:block; font-size:16px; }
+  .ex .a { background:var(--green-l); color:#0c5132; } .ex .p { background:var(--amber-l); color:#5e4200; } .ex .d { background:var(--red-l); color:#8e0b21; }
+  .dlg { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:30; padding:16px; }
+  .dlg.show { display:flex; }
+  .dlg .card { width:100%; max-width:420px; margin:0; }
+  .chipin { display:flex; gap:8px; }
+  .chipin input { max-width:200px; }
+  .simres { margin-top:12px; }
+  .wnote { font-size:12px; color:var(--ink2); }
+  @media (max-width:700px) {
+    .ex { grid-template-columns:1fr; }
+    #offTbl table, #offTbl tbody, #offTbl tr, #offTbl td { display:block; width:100%; }
+    #offTbl thead { display:none; }
+    #offTbl tr { border-bottom:1px solid var(--line); padding:8px 0; }
+    #offTbl td { border:0; padding:4px 12px; white-space:normal !important; text-align:left !important; max-width:none !important; }
+    #offTbl .acts { flex-direction:row; flex-wrap:wrap; }
+    #offTbl td[data-l]::before { content:attr(data-l) ": "; color:var(--mute); font-size:12px; }
+    .prod { max-width:none; min-width:0; }
+    .filters input { max-width:none; }
+    .tabs { width:100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <img alt="" src="logo.svg">
+    <div>
+      <h1>Ofertas</h1>
+      <div class="sub">"Make an Offer" en la tienda, como el Best Offer de eBay</div>
+    </div>
+    <div class="grow"></div>
+    <span id="pillOn" class="pill">…</span>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button data-v="sync">← Sync inventario</button>
+    <button data-v="lista" class="act">Ofertas</button>
+    <button data-v="reglas">Reglas</button>
+    <button data-v="sku">Por SKU y prueba</button>
+  </div>
+
+  <div id="loading" class="card empty">Cargando…</div>
+  <div id="app" style="display:none">
+    <div id="banners"></div>
+
+    <!-- LISTA -->
+    <section id="v-lista">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; align-items:flex-start">
+          <div>
+            <h2>Ofertas en la tienda</h2>
+            <p class="desc" style="margin:0" id="onDesc">…</p>
+          </div>
+          <label class="sw" style="padding:0"><input type="checkbox" id="qOn"><span class="t"></span><span class="l"><b id="qOnTxt">Apagadas</b></span></label>
+        </div>
+        <div class="divider"></div>
+        <div class="row" style="justify-content:space-between">
+          <div><b>Botón en las páginas de producto</b> <span id="wPill"></span><div class="wnote" id="wNote"></div></div>
+          <button class="btn sec2" id="btnWidget">…</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="kpis" id="kpis"></div>
+      </div>
+
+      <div class="card">
+        <div class="filters">
+          <div class="seg" id="fStatus">
+            <button data-v="pending" class="act">Pendientes<span class="c" data-c="pending"></span></button>
+            <button data-v="">Todas</button>
+            <button data-v="accepted">Aceptadas<span class="c" data-c="accepted"></span></button>
+            <button data-v="countered">Contraofertas<span class="c" data-c="countered"></span></button>
+            <button data-v="paid">Pagadas<span class="c" data-c="paid"></span></button>
+            <button data-v="declined">Rechazadas</button>
+            <button data-v="expired">Vencidas</button>
+          </div>
+          <input type="text" id="fSearch" placeholder="Buscar SKU, producto o email">
+        </div>
+        <div class="tbl" id="offTbl"></div>
+        <div class="pager"><span id="pgInfo"></span><span><button class="btn sec2" id="pgPrev">Anterior</button> <button class="btn sec2" id="pgNext">Siguiente</button></span></div>
+      </div>
+    </section>
+
+    <!-- REGLAS -->
+    <section id="v-reglas" style="display:none">
+      <div class="sec">
+        <div class="info"><h3>Umbrales (para todos los productos)</h3><p>Igual que en eBay: lo que llegue a la aceptación automática se acepta solo y el cliente paga de una vez; lo que quede por debajo del mínimo se rechaza solo; lo del medio queda pendiente para que tú decidas.</p></div>
+        <div class="card">
+          <div class="grid2">
+            <div><label class="f">Aceptar automáticamente desde (% del precio)</label><input type="number" id="rAccept" min="1" max="100" step="0.5"></div>
+            <div><label class="f">Rechazar automáticamente por debajo de (% del precio)</label><input type="number" id="rDecline" min="0" max="100" step="0.5"></div>
+          </div>
+          <div class="ex" id="rEx"></div>
+          <div class="help">Puedes poner valores en dólares para SKUs puntuales en la pestaña "Por SKU y prueba".</div>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="info"><h3>Protección de ganancia</h3><p>Si el producto tiene "Costo por artículo" en Shopify, nunca se acepta solo una oferta por debajo del costo + la ganancia mínima (queda pendiente).</p></div>
+        <div class="card">
+          <label class="sw"><input type="checkbox" id="rFloor"><span class="t"></span><span class="l"><b>No aceptar solo por debajo del costo</b><span>Usa el costo por artículo de Shopify cuando lo tenga.</span></span></label>
+          <div class="grid2" style="margin-top:6px">
+            <div><label class="f">Ganancia mínima sobre el costo ($)</label><input type="number" id="rProfit" min="0" step="0.01"></div>
+            <div><label class="f">Solo productos desde ($)</label><input type="number" id="rMin" min="0" step="0.01"><div class="help">0 = todos los productos.</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="info"><h3>Productos excluidos</h3><p>Los SKUs que contengan estas marcaciones no muestran el botón (igual que el sync protege CPAS y AUCT).</p></div>
+        <div class="card">
+          <div class="chipin"><input type="text" id="rExIn" placeholder="Ej. CPAS"><button class="btn sec2" id="rExAdd">Agregar</button></div>
+          <div class="chips" id="rExChips"></div>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="info"><h3>Límites y botón</h3><p>Como eBay: cada cliente puede hacer pocas ofertas por producto y la oferta aceptada tiene un tiempo para pagarse.</p></div>
+        <div class="card">
+          <div class="grid2">
+            <div><label class="f">Ofertas por cliente por producto</label><input type="number" id="rMax" min="1" max="20"></div>
+            <div><label class="f">Horas para pagar / responder</label><input type="number" id="rHours" min="1" max="720"><div class="help">Pasado ese tiempo la orden sin pagar se borra y la pendiente vence.</div></div>
+            <div><label class="f">Texto del botón (en la tienda)</label><input type="text" id="rBtn" maxlength="40"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- POR SKU -->
+    <section id="v-sku" style="display:none">
+      <div class="card">
+        <h2>Buscar un SKU</h2>
+        <p class="desc">Mira los umbrales que se le aplican y ponle valores propios en dólares, o quítale el botón.</p>
+        <div class="row"><input type="text" id="sSku" placeholder="SKU" style="max-width:240px"><button class="btn" id="sFind">Buscar</button></div>
+        <div id="sOut"></div>
+      </div>
+      <div class="card">
+        <h2>SKUs con reglas propias</h2>
+        <div class="tbl" id="ruleTbl" style="margin-top:10px"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="dlg" id="dlg"><div class="card">
+  <h2 id="dlgT">Contraoferta</h2>
+  <p class="desc" id="dlgD"></p>
+  <label class="f">Precio por unidad ($)</label>
+  <input type="number" id="dlgP" step="0.01" min="0">
+  <div class="row" style="justify-content:flex-end; margin-top:14px"><button class="btn sec2" id="dlgNo">Cancelar</button><button class="btn green" id="dlgOk">Enviar contraoferta</button></div>
+</div></div>
+
+<div class="savebar" id="savebar"><span class="grow">Cambios sin guardar</span><button class="btn sec2" id="btnDiscard">Descartar</button><button class="btn green" id="btnSave">Guardar</button></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const FN = "https://rydozqmsujpkfvrgovok.supabase.co/functions/v1/offers";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+const usd = (n) => n == null ? "–" : "$" + Number(n).toFixed(2);
+const fdate = (s) => s ? new Date(s).toLocaleString("es-CO", { timeZone: "America/Bogota", dateStyle: "medium", timeStyle: "short" }) : "–";
+const num = (id) => Number($(id).value);
+const ST = { pending: ["Pendiente", "warn"], accepted: ["Aceptada · sin pagar", "info"], countered: ["Contraoferta enviada", "info"], paid: ["Pagada", "ok"], declined: ["Rechazada", "bad"], expired: ["Vencida", ""] };
+const pill = (txt, cls) => `<span class="pill ${cls}"><span class="dot"></span>${txt}</span>`;
+const gidNum = (g) => String(g ?? "").split("/").pop();
+let D = null, C = null, cOrig = "", st = { status: "pending", search: "", offset: 0 }, LIM = 50;
+
+async function api(action, extra = {}) {
+  let auth = {};
+  try { auth = { Authorization: "Bearer " + (await shopify.idToken()) }; } catch (e) {}
+  const r = await fetch(FN, { method: "POST", headers: { "Content-Type": "application/json", ...auth }, body: JSON.stringify({ action, ...extra }) });
+  const j = await r.json().catch(() => ({ error: "Respuesta inválida del servidor" }));
+  if (!r.ok || j.error) throw new Error(j.error || "HTTP " + r.status);
+  return j;
+}
+function toast(msg, bad = false) {
+  try { shopify.toast.show(msg, { isError: bad }); return; } catch (e) {}
+  const t = $("toast"); t.textContent = msg; t.className = "toast" + (bad ? " bad" : ""); t.style.display = "block";
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = "none"), 4000);
+}
+
+// ---------- pestañas ----------
+function show(v) {
+  if (v === "sync") { location.href = "./" + location.search; return; }
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("act", b.dataset.v === v));
+  ["lista", "reglas", "sku"].forEach((x) => ($("v-" + x).style.display = x === v ? "" : "none"));
+}
+document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => show(b.dataset.v)));
+
+// ---------- carga ----------
+async function load() {
+  D = await api("admin_get", { status: st.status, search: st.search, offset: st.offset, limit: LIM });
+  $("loading").style.display = "none"; $("app").style.display = "";
+  if (!C || JSON.stringify(cfgFromForm()) === cOrig) { C = D.config; fillCfg(); }
+  renderTop(); renderList(); renderRules();
+}
+
+function renderTop() {
+  const c = D.config;
+  const miss = D.missing ?? [];
+  let b = "";
+  if (miss.length) {
+    b += `<div class="banner warn"><div><b>Falta un permiso de Shopify para que las ofertas funcionen.</b><br>A la app le falta: ${miss.map(esc).join(", ")}. Se agregan en dev.shopify.com → Survivorhand Sync → Versiones (nueva versión con esos permisos) y luego se aprueban en Shopify.</div></div>`;
+  }
+  if (c.enabled && !D.widget.installed && !miss.includes("write_script_tags")) {
+    b += `<div class="banner info"><div>Las ofertas están activas pero el botón no está en la tienda. Toca <b>Instalar botón</b>.</div></div>`;
+  }
+  $("banners").innerHTML = b;
+  $("qOn").checked = !!c.enabled;
+  $("qOnTxt").textContent = c.enabled ? "Activas" : "Apagadas";
+  $("onDesc").textContent = c.enabled
+    ? `Aceptando solas desde el ${c.accept_pct}% del precio y rechazando solas por debajo del ${c.decline_pct}%.`
+    : "Los clientes no pueden hacer ofertas. Actívalas para que aparezca el botón.";
+  $("pillOn").outerHTML = `<span id="pillOn">${c.enabled && D.widget.installed ? pill("Funcionando", "ok") : c.enabled ? pill("Activas, sin botón", "warn") : pill("Apagadas", "")}</span>`;
+  $("wPill").innerHTML = D.widget.installed ? pill("Instalado", "ok") : pill("No instalado", "");
+  $("wNote").textContent = D.widget.installed ? "Aparece debajo de \"Add to cart\" en los productos que cumplen las reglas." : "El botón se agrega a la tienda sin tocar el tema.";
+  $("btnWidget").textContent = D.widget.installed ? "Quitar botón" : "Instalar botón";
+  $("btnWidget").disabled = miss.includes("write_script_tags");
+  const k = D.counts;
+  $("kpis").innerHTML = [["pending", "Pendientes"], ["accepted", "Aceptadas sin pagar"], ["countered", "Contraofertas"], ["paid", "Pagadas"], ["declined", "Rechazadas"], ["expired", "Vencidas"]]
+    .map(([s, l]) => `<div class="kpi ${s === "pending" && k[s] ? "hl" : ""}"><b>${k[s] ?? 0}</b><span>${l}</span></div>`).join("");
+  document.querySelectorAll("#fStatus .c").forEach((e) => (e.textContent = k[e.dataset.c] || "0"));
+}
+
+function renderList() {
+  const rows = D.rows ?? [];
+  if (!rows.length) {
+    $("offTbl").innerHTML = `<div class="empty">${st.status === "pending" ? "No hay ofertas pendientes. Las que lleguen entre el mínimo y la aceptación automática aparecerán aquí." : "No hay ofertas."}</div>`;
+  } else {
+    $("offTbl").innerHTML = `<table><thead><tr><th>Fecha</th><th>Producto</th><th class="n">Precio</th><th class="n">Oferta</th><th>Estado</th><th>Cliente</th><th></th></tr></thead><tbody>${rows.map(rowHtml).join("")}</tbody></table>`;
+  }
+  $("pgInfo").textContent = D.total ? `${st.offset + 1}–${Math.min(st.offset + LIM, D.total)} de ${D.total}` : "";
+  $("pgPrev").disabled = st.offset === 0;
+  $("pgNext").disabled = st.offset + LIM >= D.total;
+}
+function rowHtml(o) {
+  const pct = o.list_price ? Math.round((o.offer_price / o.list_price) * 100) : null;
+  const [lab, cls] = ST[o.status] ?? [o.status, ""];
+  let acts = "";
+  if (o.status === "pending") acts = `<button class="btn green" data-a="accept" data-id="${o.id}">Aceptar</button><button class="btn sec2" data-a="counter" data-id="${o.id}">Contraofertar</button><button class="btn sec2" data-a="decline" data-id="${o.id}">Rechazar</button>`;
+  else if (o.status === "accepted" || o.status === "countered") acts = `${o.draft_order_id ? `<a class="btn sec2" target="_top" href="shopify://admin/draft_orders/${gidNum(o.draft_order_id)}">${esc(o.draft_name ?? "Orden")}</a>` : ""}<button class="btn sec2" data-a="cancel" data-id="${o.id}">Cancelar</button>`;
+  else if (o.status === "paid" && o.order_id) acts = `<a class="btn sec2" target="_top" href="shopify://admin/orders/${gidNum(o.order_id)}">${esc(o.order_name ?? "Ver orden")}</a>`;
+  const extra = o.final_price && o.final_price !== o.offer_price ? `<div class="pct">Contraoferta ${usd(o.final_price)}</div>` : "";
+  return `<tr>
+    <td class="d" data-l="Fecha">${fdate(o.created_at).replace(", ", "<br>")}</td>
+    <td><div class="prod">${o.image ? `<img class="thumb" src="${esc(o.image)}&width=80" alt="">` : ""}<div><div class="tt">${esc(o.product_title)}${o.variant_title ? " — " + esc(o.variant_title) : ""}</div><div class="sk">${esc(o.sku)}</div></div></div></td>
+    <td class="n" data-l="Precio">${usd(o.list_price)}</td>
+    <td class="n" data-l="Oferta"><b>${usd(o.offer_price)}</b>${o.qty > 1 ? " × " + o.qty : ""}<div class="pct">${pct != null ? pct + "% del precio" : ""}</div>${extra}</td>
+    <td class="st" data-l="Estado">${pill(lab, cls)}<div class="pct">${[o.decided_by === "auto" ? "Automática" : o.decided_by === "manual" ? "Manual" : "", esc(o.reason ?? "")].filter(Boolean).join(" · ")}</div></td>
+    <td class="cl" data-l="Cliente">${esc(o.email)}${o.name ? `<div class="pct">${esc(o.name)}</div>` : ""}${o.note ? `<div class="note">"${esc(o.note)}"</div>` : ""}</td>
+    <td><div class="acts">${acts}</div></td></tr>`;
+}
+$("offTbl").addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-a]");
+  if (!b) return;
+  const o = D.rows.find((x) => String(x.id) === b.dataset.id);
+  const a = b.dataset.a;
+  if (a === "counter") return openCounter(o);
+  const q = { accept: `¿Aceptar la oferta de ${usd(o.offer_price)}? Se crea la orden y al cliente le llega el enlace para pagar.`, decline: "¿Rechazar esta oferta?", cancel: "¿Cancelar esta oferta aceptada? Se borra la orden sin pagar." }[a];
+  if (!confirm(q)) return;
+  b.disabled = true;
+  try { await api("admin_decide", { id: o.id, decision: a }); toast(a === "accept" ? "Oferta aceptada, enlace enviado al cliente" : a === "decline" ? "Oferta rechazada" : "Oferta cancelada"); await load(); }
+  catch (x) { toast(x.message, true); b.disabled = false; }
+});
+let cur = null;
+function openCounter(o) {
+  cur = o;
+  $("dlgD").textContent = `${o.product_title} — precio ${usd(o.list_price)}, el cliente ofreció ${usd(o.offer_price)}. Al cliente le llega por email el enlace para pagar a tu precio.`;
+  $("dlgP").value = Number(o.accept_at ?? o.list_price).toFixed(2);
+  $("dlg").classList.add("show");
+  setTimeout(() => $("dlgP").focus(), 50);
+}
+$("dlgNo").onclick = () => $("dlg").classList.remove("show");
+$("dlgOk").onclick = async () => {
+  $("dlgOk").disabled = true;
+  try { await api("admin_decide", { id: cur.id, decision: "counter", price: Number($("dlgP").value) }); $("dlg").classList.remove("show"); toast("Contraoferta enviada"); await load(); }
+  catch (x) { toast(x.message, true); }
+  $("dlgOk").disabled = false;
+};
+document.querySelectorAll("#fStatus button").forEach((b) => (b.onclick = () => {
+  document.querySelectorAll("#fStatus button").forEach((x) => x.classList.toggle("act", x === b));
+  st.status = b.dataset.v; st.offset = 0; load().catch((x) => toast(x.message, true));
+}));
+let sT = null;
+$("fSearch").oninput = () => { clearTimeout(sT); sT = setTimeout(() => { st.search = $("fSearch").value; st.offset = 0; load().catch((x) => toast(x.message, true)); }, 350); };
+$("pgPrev").onclick = () => { st.offset = Math.max(0, st.offset - LIM); load(); };
+$("pgNext").onclick = () => { st.offset += LIM; load(); };
+
+// ---------- activar / botón ----------
+$("qOn").onchange = async () => {
+  const on = $("qOn").checked;
+  try {
+    await api("admin_save_config", { config: { ...D.config, enabled: on } });
+    if (on && !D.widget.installed && !(D.missing ?? []).includes("write_script_tags")) await api("admin_widget", { on: true });
+    C = null; toast(on ? "Ofertas activadas" : "Ofertas apagadas"); await load();
+  } catch (x) { toast(x.message, true); $("qOn").checked = !on; }
+};
+$("btnWidget").onclick = async () => {
+  const on = !D.widget.installed;
+  if (!on && !confirm("¿Quitar el botón \"Make an Offer\" de la tienda?")) return;
+  $("btnWidget").disabled = true;
+  try { await api("admin_widget", { on }); toast(on ? "Botón instalado en la tienda" : "Botón quitado"); await load(); }
+  catch (x) { toast(x.message, true); $("btnWidget").disabled = false; }
+};
+
+// ---------- reglas ----------
+function fillCfg() {
+  $("rAccept").value = C.accept_pct; $("rDecline").value = C.decline_pct; $("rFloor").checked = !!C.cost_floor;
+  $("rProfit").value = C.min_profit; $("rMin").value = C.min_price; $("rMax").value = C.max_per_buyer; $("rHours").value = C.pay_hours;
+  $("rBtn").value = C.button_text; C.exclude_sku_contains = [...(C.exclude_sku_contains ?? [])];
+  renderChips(); cOrig = JSON.stringify(cfgFromForm()); dirty();
+}
+function cfgFromForm() {
+  if (!C) return null;
+  return { enabled: !!D?.config?.enabled, accept_pct: num("rAccept"), decline_pct: num("rDecline"), cost_floor: $("rFloor").checked, min_profit: num("rProfit"),
+    min_price: num("rMin"), max_per_buyer: num("rMax"), pay_hours: num("rHours"), button_text: $("rBtn").value, exclude_sku_contains: C.exclude_sku_contains };
+}
+function renderChips() {
+  $("rExChips").innerHTML = C.exclude_sku_contains.map((x, i) => `<span class="chip">${esc(x)}<button data-i="${i}" title="Quitar">×</button></span>`).join("") || `<span class="muted">Ninguno</span>`;
+}
+$("rExChips").onclick = (e) => { const b = e.target.closest("button[data-i]"); if (!b) return; C.exclude_sku_contains.splice(Number(b.dataset.i), 1); renderChips(); dirty(); };
+$("rExAdd").onclick = () => { const v = $("rExIn").value.trim(); if (v && !C.exclude_sku_contains.includes(v)) C.exclude_sku_contains.push(v); $("rExIn").value = ""; renderChips(); dirty(); };
+$("rExIn").onkeydown = (e) => { if (e.key === "Enter") $("rExAdd").click(); };
+function dirty() {
+  const a = num("rAccept"), d = num("rDecline"), p = 100;
+  $("rEx").innerHTML = `<div class="a">Producto de $100<b>≥ ${usd(p * a / 100)}</b>se acepta solo</div><div class="p">Entre<b>${usd(p * d / 100)} – ${usd(p * a / 100 - 0.01)}</b>queda pendiente</div><div class="d">Menos de<b>${usd(p * d / 100)}</b>se rechaza solo</div>`;
+  $("savebar").classList.toggle("show", !!C && JSON.stringify(cfgFromForm()) !== cOrig);
+}
+document.querySelectorAll("#v-reglas input").forEach((i) => i.addEventListener("input", dirty));
+$("rFloor").addEventListener("change", dirty);
+$("btnDiscard").onclick = () => { C = JSON.parse(JSON.stringify(D.config)); fillCfg(); };
+$("btnSave").onclick = async () => {
+  $("btnSave").disabled = true;
+  try { await api("admin_save_config", { config: cfgFromForm() }); try { sessionStorage.clear(); } catch (e) {} C = null; toast("Reglas guardadas"); await load(); }
+  catch (x) { toast(x.message, true); }
+  $("btnSave").disabled = false;
+};
+
+// ---------- por SKU ----------
+function renderRules() {
+  const r = D.rules ?? [];
+  $("ruleTbl").innerHTML = r.length ? `<table><thead><tr><th>SKU</th><th class="n">Acepta desde</th><th class="n">Rechaza bajo</th><th>Botón</th><th></th></tr></thead><tbody>${r.map((x) =>
+    `<tr><td><a href="#" data-sku="${esc(x.sku)}">${esc(x.sku)}</a></td><td class="n">${x.accept_price != null ? usd(x.accept_price) : "<span class='muted'>general</span>"}</td><td class="n">${x.decline_price != null ? usd(x.decline_price) : "<span class='muted'>general</span>"}</td><td>${x.disabled ? pill("Sin botón", "bad") : pill("Con botón", "ok")}</td><td><button class="x" data-del="${esc(x.sku)}" title="Quitar regla">×</button></td></tr>`).join("")}</tbody></table>`
+    : `<div class="empty">Todos los SKUs usan las reglas generales.</div>`;
+}
+$("ruleTbl").onclick = async (e) => {
+  const a = e.target.closest("a[data-sku]");
+  if (a) { e.preventDefault(); $("sSku").value = a.dataset.sku; findSku(); return; }
+  const d = e.target.closest("button[data-del]");
+  if (d && confirm("¿Quitar la regla de " + d.dataset.del + "? Vuelve a las reglas generales.")) {
+    try { await api("admin_rule_delete", { sku: d.dataset.del }); toast("Regla quitada"); await load(); } catch (x) { toast(x.message, true); }
+  }
+};
+let L = null;
+async function findSku() {
+  const sku = $("sSku").value.trim(); if (!sku) return;
+  $("sOut").innerHTML = `<div class="empty">Buscando…</div>`;
+  try { L = await api("admin_lookup", { sku }); } catch (x) { $("sOut").innerHTML = `<div class="banner bad" style="margin-top:12px">${esc(x.message)}</div>`; return; }
+  const v = L.variant, t = L.thresholds, r = L.rule ?? {};
+  $("sOut").innerHTML = `<div class="divider"></div>
+    <div class="prod" style="max-width:none">${v.image ? `<img class="thumb" src="${esc(v.image)}&width=80" alt="">` : ""}<div><div class="tt">${esc(v.product_title)}${v.variant_title ? " — " + esc(v.variant_title) : ""}</div><div class="sk">${esc(v.sku)} · precio ${usd(v.price)} · ${v.cost != null ? "costo " + usd(v.cost) : "sin costo en Shopify"} · stock ${v.stock ?? "–"}</div></div></div>
+    ${L.excluded ? `<div class="banner warn" style="margin-top:12px">Este SKU no muestra el botón (excluido).</div>` : ""}
+    <div class="ex"><div class="a">Se acepta solo desde<b>${usd(Math.max(t.accept, t.floor))}</b></div><div class="p">Pendiente<b>${usd(t.decline)} – ${usd(Math.max(t.accept, t.floor) - 0.01)}</b></div><div class="d">Se rechaza bajo<b>${usd(t.decline)}</b></div></div>
+    <div class="divider"></div>
+    <h2>Regla propia para este SKU</h2>
+    <div class="grid2" style="margin-top:8px">
+      <div><label class="f">Aceptar automáticamente desde ($)</label><input type="number" step="0.01" id="kAcc" value="${r.accept_price ?? ""}" placeholder="General: ${t.accept.toFixed(2)}"></div>
+      <div><label class="f">Rechazar por debajo de ($)</label><input type="number" step="0.01" id="kDec" value="${r.decline_price ?? ""}" placeholder="General: ${t.decline.toFixed(2)}"></div>
+    </div>
+    <label class="sw"><input type="checkbox" id="kDis" ${r.disabled ? "checked" : ""}><span class="t"></span><span class="l"><b>Sin botón de oferta para este SKU</b></span></label>
+    <div class="row"><button class="btn" id="kSave">Guardar regla</button></div>
+    <div class="divider"></div>
+    <h2>Probar una oferta</h2>
+    <p class="desc">Simula lo que pasaría si un cliente ofrece este precio. No se envía nada al cliente (si se acepta, la orden de prueba se crea y se borra al instante).</p>
+    <div class="row"><input type="number" step="0.01" id="kOffer" placeholder="Oferta $" style="max-width:160px"><button class="btn sec2" id="kTest">Probar</button></div>
+    <div id="kRes" class="simres"></div>`;
+  $("kSave").onclick = async () => {
+    try { await api("admin_rule_save", { sku: v.sku, accept_price: $("kAcc").value, decline_price: $("kDec").value, disabled: $("kDis").checked }); try { sessionStorage.clear(); } catch (e) {} toast("Regla guardada"); await load(); findSku(); }
+    catch (x) { toast(x.message, true); }
+  };
+  $("kTest").onclick = async () => {
+    $("kTest").disabled = true; $("kRes").innerHTML = `<span class="muted">Probando…</span>`;
+    try {
+      const r = await api("admin_simulate", { variant_id: v.variant_id, offer: Number($("kOffer").value), qty: 1 });
+      const m = { accepted: ["ok", "Se aceptaría automáticamente" + (r.draft ? ` (orden de prueba ${esc(r.draft)} creada por ${usd(r.subtotal)} y borrada)` : "")], declined: ["bad", "Se rechazaría automáticamente"], pending: ["warn", "Quedaría pendiente para que la revises"] }[r.result];
+      $("kRes").innerHTML = `<div class="banner ${m[0]}"><div><b>${m[1]}</b><br><span class="pct">${esc(r.reason ?? "")}</span></div></div>`;
+    } catch (x) { $("kRes").innerHTML = `<div class="banner bad">${esc(x.message)}</div>`; }
+    $("kTest").disabled = false;
+  };
+}
+$("sFind").onclick = findSku;
+$("sSku").onkeydown = (e) => { if (e.key === "Enter") findSku(); };
+
+load().catch((x) => { $("loading").innerHTML = `<div class="banner bad">${esc(x.message)}</div>`; });
+setInterval(() => { if (document.visibilityState === "visible" && !$("savebar").classList.contains("show") && !$("dlg").classList.contains("show")) load().catch(() => {}); }, 60000);
+</script>
+</body>
+</html>

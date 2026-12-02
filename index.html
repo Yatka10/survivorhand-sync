@@ -137,7 +137,7 @@
       <button data-v="reglas">Reglas</button>
       <button data-v="historial">Historial</button>
       <button data-v="fuera">Fuera de BRK</button>
-      <button data-v="reportes">Reportes</button><button data-v="conexion">Conexión</button>
+      <button data-v="reportes">Reportes</button><button data-v="ofertas">Ofertas</button><button data-v="conexion">Conexión</button>
     </div>
 
     <!-- RESUMEN -->
@@ -557,7 +557,7 @@ function show(v) {
   ["resumen", "reglas", "historial", "fuera", "reportes", "conexion"].forEach((x) => ($("v-" + x).style.display = x === v ? "" : "none"));
   if (v === "historial" && !state.runId) { $("runList").style.display = ""; $("runDetail").style.display = "none"; }
 }
-document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => { if (b.dataset.v === "historial") state.runId = null; show(b.dataset.v); if (b.dataset.v === "fuera") loadMissing(); }));
+document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => { if (b.dataset.v === "ofertas") { location.href = "ofertas.html" + location.search; return; } if (b.dataset.v === "historial") state.runId = null; show(b.dataset.v); if (b.dataset.v === "fuera") loadMissing(); }));
 
 // ---------- estado general ----------
 async function loadStatus(first = false) {
