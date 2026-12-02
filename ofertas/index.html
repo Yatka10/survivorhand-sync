@@ -542,7 +542,7 @@ async function findSku() {
     $("kTest").disabled = true; $("kRes").innerHTML = `<span class="muted">Probando…</span>`;
     try {
       const r = await api("admin_simulate", { variant_id: v.variant_id, offer: Number($("kOffer").value), qty: 1 });
-      const m = { accepted: ["ok", "Se aceptaría automáticamente" + (r.draft ? ` (orden de prueba ${esc(r.draft)} creada por ${usd(r.subtotal)} y borrada)` : "")], declined: ["bad", "Se rechazaría automáticamente"], pending: ["warn", "Quedaría pendiente para que la revises"] }[r.result];
+      const m = { accepted: ["ok", "Se aceptaría automáticamente" + (r.draft ? ` (orden de prueba ${esc(r.draft)} creada por ${usd(r.subtotal)} y borrada)` : "")], declined: ["bad", "Se rechazaría automáticamente"], decline: ["bad", "Se rechazaría automáticamente"], pending: ["warn", "Quedaría pendiente para que la revises"] }[r.result];
       $("kRes").innerHTML = `<div class="banner ${m[0]}"><div><b>${m[1]}</b><br><span class="pct">${esc(r.reason ?? "")}</span></div></div>`;
     } catch (x) { $("kRes").innerHTML = `<div class="banner bad">${esc(x.message)}</div>`; }
     $("kTest").disabled = false;
