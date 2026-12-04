@@ -439,7 +439,7 @@ function rowHtml(o) {
     <td class="n" data-l="Precio">${usd(o.list_price)}</td>
     <td class="n" data-l="Oferta"><b>${usd(o.offer_price)}</b>${o.qty > 1 ? " × " + o.qty : ""}<div class="pct">${pct != null ? pct + "% del precio" : ""}</div>${extra}</td>
     <td class="st" data-l="Estado">${pill(lab, cls)}<div class="pct">${[o.decided_by === "auto" ? "Automática" : o.decided_by === "manual" ? "Manual" : "", esc(o.reason ?? "")].filter(Boolean).join(" · ")}</div></td>
-    <td class="cl" data-l="Cliente">${esc(o.email)}${o.name ? `<div class="pct">${esc(o.name)}</div>` : ""}${o.note ? `<div class="note">"${esc(o.note)}"</div>` : ""}</td>
+    <td class="cl" data-l="Cliente">${o.email ? esc(o.email) : ""}${o.customer_id ? `<div class="pct"><a href="shopify://admin/customers/${esc(String(o.customer_id).split("/").pop())}" target="_top">Cliente con cuenta</a></div>` : ""}${o.name ? `<div class="pct">${esc(o.name)}</div>` : ""}${o.note ? `<div class="note">"${esc(o.note)}"</div>` : ""}</td>
     <td><div class="acts">${acts}</div></td></tr>`;
 }
 $("offTbl").addEventListener("click", async (e) => {

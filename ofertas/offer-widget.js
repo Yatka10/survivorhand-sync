@@ -16,7 +16,21 @@
     return fetch(FN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok || j.error) throw new Error(j.error || "Something went wrong. Please try again."); return j; }); });
   }
-  // no se guarda ni se rellena ningún email: el cliente siempre escribe el suyo (y se borra lo que haya quedado de versiones anteriores)
+  // cliente logueado: lo dice el app proxy de Shopify (/apps/ofertas), que firma la peticion con el cliente de la sesion
+  var who = null;
+  function whoami() {
+    if (who) return who;
+    who = fetch(root + "apps/ofertas/whoami", { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (j) { return { proxy: typeof j.logged_in === "boolean", logged_in: !!j.logged_in }; })
+      .catch(function () { return { proxy: false, logged_in: false }; });
+    return who;
+  }
+  function postProxy(body) {
+    return fetch(root + "apps/ofertas/submit", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok || j.error) throw new Error(j.error || "Something went wrong. Please try again."); return j; }); });
+  }
+  // no se guarda ni se rellena ningun email: el cliente siempre escribe el suyo (y se borra lo que haya quedado de versiones anteriores)
   try { localStorage.removeItem("shOfferEmail"); } catch (e) {}
 
   var cfg = null, product = null, host = null, sr = null, lastVariant = null;
@@ -34,7 +48,7 @@
 
   var SKIP = ".product-item, .product-card, .card-wrapper, .grid-product, .quick-add, .quick-view, quick-view, .product-recommendations, product-recommendations, .recently-viewed, .cart-drawer, cart-drawer, #CartDrawer, header, footer";
   function findForm() {
-    // el formulario principal: su [name=id] es una variante de ESTE producto y no está en una tarjeta de otros productos
+    // el formulario principal: su [name=id] es una variante de ESTE producto y no esta en una tarjeta de otros productos
     var ids = {};
     product.variants.forEach(function (v) { ids[String(v.id)] = 1; });
     var forms = Array.prototype.slice.call(document.querySelectorAll('form[action*="/cart/add"]')).filter(function (f) {
@@ -94,6 +108,7 @@
     ".go:disabled{opacity:.55;cursor:default}",
     ".go.alt{background:#fff;color:#121212;border:1.5px solid #121212;margin-top:10px}",
     ".sm{font-size:12px;color:#6b6b6b;margin-top:10px;text-align:center}",
+    ".acct{background:#f4f6f8;border-radius:8px;padding:10px 12px;margin-top:12px;font-size:13px;color:#333}",
     ".err{background:#fdecec;color:#a51b1b;border-radius:8px;padding:9px 12px;margin-top:12px;font-size:13px}",
     ".hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}",
     ".res{text-align:center;padding:8px 0 4px}",
@@ -199,9 +214,10 @@
       '<div class="bd"><div class="pr"><img alt=""><div><div class="t"></div><div class="p"></div></div></div>' +
       '<form novalidate><div class="row"><div><label>Your offer <span>(per item)</span></label><div class="money"><i>$</i><input name="offer" inputmode="decimal" autocomplete="off" placeholder="0.00" required></div></div>' +
       '<div><label>Quantity</label><select name="qty">' + qOpts + "</select></div></div>" +
-      '<label>Email</label><input name="email" type="email" autocomplete="email" placeholder="you@example.com" required>' +
-      '<label>Name <span>(optional)</span></label><input name="name" autocomplete="name">' +
-      '<label>Message to seller <span>(optional)</span></label><textarea name="note" maxlength="500"></textarea>' +
+      '<div class="who"><label>Email</label><input name="email" type="email" autocomplete="email" placeholder="you@example.com" required>' +
+      '<label>Name <span>(optional)</span></label><input name="name" autocomplete="name"></div>' +
+      '<div class="acct" style="display:none">Signed in \u2014 we\'ll use the email on your account.</div>' +
+      '<label>Message <span>(optional)</span></label><textarea name="note" maxlength="500"></textarea>' +
       '<input class="hp" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">' +
       '<div class="err" style="display:none"></div>' +
       '<button class="go" type="submit">Send Offer</button>' +
@@ -219,6 +235,8 @@
     document.addEventListener("keydown", onKey);
     bg.addEventListener("click", function (e) { if (e.target === bg) close(); });
     var f = q("form");
+    var logged = false;
+    whoami().then(function (w) { if (w.logged_in && bg && bg.contains(f)) { logged = true; q(".who").style.display = "none"; q(".acct").style.display = "block"; } });
     setTimeout(function () { try { q('[name="offer"]').focus(); } catch (e) {} }, 60);
     f.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -228,9 +246,10 @@
       var show = function (t) { err.textContent = t; err.style.display = "block"; };
       if (!(offer > 0)) return show("Please enter your offer amount.");
       if (offer >= price) return show("Your offer is at or above the listed price \u2014 just add it to your cart!");
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return show("Please enter a valid email.");
+      if (!logged && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return show("Please enter a valid email.");
       var b = q(".go"); b.disabled = true; b.textContent = "Sending\u2026";
-      post({ action: "submit", variant_id: v.id, offer: offer, qty: Number(f.qty.value || 1), email: email, name: f.name.value, note: f.note.value, hp: f.hp.value })
+      var data = { action: "submit", variant_id: v.id, offer: offer, qty: Number(f.qty.value || 1), email: logged ? "" : email, name: logged ? "" : f.name.value, note: f.note.value, hp: f.hp.value };
+      (logged ? postProxy(data) : post(data))
         .then(function (r) { result(r, offer); })
         .catch(function (x) { show(x.message); b.disabled = false; b.textContent = "Send Offer"; });
     });
