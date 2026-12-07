@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chat en vivo · Survivorhand</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0f3d22">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2314532d'/%3E%3Cpath d='M48 31a16 16 0 0 1-23.6 14L14 48l2.8-9.2A16 16 0 1 1 48 31z' fill='%23fff'/%3E%3Ccircle cx='24' cy='31' r='2.6' fill='%2314532d'/%3E%3Ccircle cx='32' cy='31' r='2.6' fill='%2314532d'/%3E%3Ccircle cx='40' cy='31' r='2.6' fill='%2314532d'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#172e43">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23172e43'/%3E%3Cpath d='M48 31a16 16 0 0 1-23.6 14L14 48l2.8-9.2A16 16 0 1 1 48 31z' fill='%23ff931e'/%3E%3Ccircle cx='24' cy='31' r='2.6' fill='%23172e43'/%3E%3Ccircle cx='32' cy='31' r='2.6' fill='%23172e43'/%3E%3Ccircle cx='40' cy='31' r='2.6' fill='%23172e43'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg:#f3f4f6; --panel:#fff; --ink:#111827; --ink2:#4b5563; --mute:#9ca3af; --line:#e5e7eb; --soft:#f9fafb;
-    --g:#14532d; --g2:#166534; --gl:#dcfce7; --gm:#22c55e; --acc:#16a34a;
+    --g:#172e43; --g2:#0f2233; --gl:#dcfce7; --gm:#22c55e; --acc:#ff931e; --accl:#fff3e3;
     --amber:#b45309; --amber-l:#fef3c7; --red:#dc2626; --red-l:#fee2e2; --blue:#2563eb; --blue-l:#dbeafe;
     --r:14px; --sh:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
   }
@@ -25,15 +25,15 @@
   svg { flex-shrink:0; }
 
   /* ---------- login ---------- */
-  .login { min-height:100vh; min-height:100dvh; display:grid; place-items:center; padding:24px; background:radial-gradient(1200px 600px at 10% -10%, #bbf7d0 0%, transparent 60%), radial-gradient(900px 500px at 110% 110%, #a7f3d0 0%, transparent 55%), #f0fdf4; }
-  .lcard { width:100%; max-width:390px; background:#fff; border-radius:22px; box-shadow:0 20px 60px rgba(20,83,45,.15); padding:34px 30px 28px; }
-  .lcard .logo { width:56px; height:56px; border-radius:16px; background:linear-gradient(135deg,#166534,#0b2e1a); display:grid; place-items:center; color:#fff; margin-bottom:18px; box-shadow:0 8px 20px rgba(20,83,45,.3); }
+  .login { min-height:100vh; min-height:100dvh; display:grid; place-items:center; padding:24px; background:radial-gradient(1200px 600px at 10% -10%, #ffe2bf 0%, transparent 60%), radial-gradient(900px 500px at 110% 110%, #c9d6e3 0%, transparent 55%), #f5f7fa; }
+  .lcard { width:100%; max-width:390px; background:#fff; border-radius:22px; box-shadow:0 20px 60px rgba(23,46,67,.15); padding:34px 30px 28px; }
+  .lcard .logo { width:56px; height:56px; border-radius:16px; background:#172e43; display:grid; place-items:center; color:#ff931e; margin-bottom:18px; box-shadow:0 8px 20px rgba(23,46,67,.3); }
   .lcard h1 { margin:0; font-size:22px; letter-spacing:-.3px; }
   .lcard p { margin:6px 0 22px; color:var(--ink2); }
   .field { margin-bottom:14px; }
   .field label { display:block; font-size:12.5px; font-weight:600; color:#374151; margin-bottom:6px; }
   .in { width:100%; height:44px; border:1.5px solid var(--line); border-radius:12px; padding:0 14px; background:#fff; outline:none; transition:border-color .15s, box-shadow .15s; font-size:15px; }
-  .in:focus { border-color:var(--acc); box-shadow:0 0 0 4px #16a34a1f; }
+  .in:focus { border-color:var(--acc); box-shadow:0 0 0 4px #ff931e2e; }
   textarea.in { height:auto; padding:10px 14px; resize:vertical; line-height:1.45; }
   .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:40px; padding:0 16px; border:0; border-radius:11px; background:var(--g); color:#fff; font-weight:650; cursor:pointer; transition:background .15s, transform .1s, box-shadow .15s; white-space:nowrap; }
   .btn:hover { background:var(--g2); }
@@ -48,19 +48,19 @@
   .msg-err { color:var(--red); font-size:13px; min-height:18px; margin:4px 0 8px; }
 
   /* ---------- app ---------- */
-  .app { height:100%; display:grid; grid-template-columns:72px 340px 1fr 300px; }
-  .app.noinfo { grid-template-columns:72px 340px 1fr; }
+  .app { height:100%; display:grid; grid-template-columns:72px 360px 1fr 300px; }
+  .app.noinfo { grid-template-columns:72px 360px 1fr; }
   .app.wide-view { grid-template-columns:72px 1fr; }
   .app.noinfo .info { display:none; }
-  .rail { background:linear-gradient(180deg,#0f3d22,#0a2a17); display:flex; flex-direction:column; align-items:center; padding:14px 0; gap:6px; }
-  .rail .brand { width:42px; height:42px; border-radius:13px; background:rgba(255,255,255,.1); display:grid; place-items:center; color:#fff; margin-bottom:14px; }
-  .nav { width:48px; height:48px; border-radius:14px; border:0; background:transparent; color:#a7c4b1; cursor:pointer; display:grid; place-items:center; position:relative; transition:background .15s,color .15s; }
+  .rail { background:linear-gradient(180deg,#172e43,#0d1c2a); display:flex; flex-direction:column; align-items:center; padding:14px 0; gap:6px; }
+  .rail .brand { width:42px; height:42px; border-radius:13px; background:#ff931e; display:grid; place-items:center; color:#172e43; margin-bottom:14px; }
+  .nav { width:48px; height:48px; border-radius:14px; border:0; background:transparent; color:#9fb2c4; cursor:pointer; display:grid; place-items:center; position:relative; transition:background .15s,color .15s; }
   .nav:hover { background:rgba(255,255,255,.08); color:#fff; }
-  .nav.act { background:rgba(255,255,255,.14); color:#fff; }
+  .nav.act { background:rgba(255,147,30,.18); color:#ff931e; }
   .nav .cnt { position:absolute; top:5px; right:4px; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:#ef4444; color:#fff; font-size:10.5px; font-weight:800; display:grid; place-items:center; }
   .nav .lbl { display:none; }
   .rail .sp { flex:1; }
-  .me-av { width:40px; height:40px; border-radius:50%; background:#22c55e; color:#06240f; font-weight:800; display:grid; place-items:center; cursor:pointer; border:2px solid rgba(255,255,255,.3); position:relative; }
+  .me-av { width:40px; height:40px; border-radius:50%; background:#ff931e; color:#172e43; font-weight:800; display:grid; place-items:center; cursor:pointer; border:2px solid rgba(255,255,255,.3); position:relative; }
 
   /* lista */
   .list { background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column; min-width:0; min-height:0; }
@@ -81,16 +81,16 @@
   .search input:focus { border-color:var(--acc); background:#fff; }
   .filters { display:flex; gap:2px; margin-top:10px; flex-wrap:wrap; }
   .filters::-webkit-scrollbar { display:none; }
-  .filters button { border:0; background:transparent; padding:6px 8px; border-radius:9px; font-size:12.5px; font-weight:600; color:var(--ink2); cursor:pointer; white-space:nowrap; display:flex; align-items:center; gap:6px; }
+  .filters button { border:0; background:transparent; padding:6px 7px; border-radius:9px; font-size:12.5px; font-weight:600; color:var(--ink2); cursor:pointer; white-space:nowrap; display:flex; align-items:center; gap:6px; }
   .filters button:hover { background:var(--soft); }
-  .filters button.act { background:var(--gl); color:var(--g); }
+  .filters button.act { background:var(--accl); color:var(--g); }
   .filters .n { background:#e5e7eb; color:#374151; border-radius:8px; padding:0 6px; font-size:11px; min-width:20px; text-align:center; }
-  .filters .act .n { background:#bbf7d0; color:var(--g); }
+  .filters .act .n { background:#ffd9a8; color:var(--g); }
   .filters .n.alert { background:#ef4444; color:#fff; }
   .items { flex:1; overflow-y:auto; padding:6px; }
   .item { display:flex; gap:11px; padding:11px 10px; border-radius:12px; cursor:pointer; position:relative; transition:background .12s; }
   .item:hover { background:var(--soft); }
-  .item.sel { background:#ecfdf3; box-shadow:inset 3px 0 0 var(--acc); }
+  .item.sel { background:var(--accl); box-shadow:inset 3px 0 0 var(--acc); }
   .av { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; font-weight:700; font-size:14px; color:#fff; flex-shrink:0; position:relative; }
   .item .mid { flex:1; min-width:0; }
   .item .top { display:flex; align-items:baseline; gap:6px; }
@@ -113,7 +113,8 @@
   .chead { height:68px; background:#fff; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:12px; padding:0 16px; flex-shrink:0; }
   .chead .who { flex:1; min-width:0; }
   .chead .who b { display:block; font-size:15.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .chead .who span { font-size:12.5px; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
+  .chead .who b .tag { display:inline-flex; font-size:10.5px; }
+  .chead .who > span { font-size:12.5px; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
   .ibtn { width:38px; height:38px; border-radius:11px; border:0; background:transparent; color:var(--ink2); cursor:pointer; display:grid; place-items:center; }
   .ibtn:hover { background:var(--soft); color:var(--ink); }
   .back { display:none; }
@@ -129,7 +130,7 @@
   .m.out .bub { background:var(--g); color:#fff; border-bottom-right-radius:6px; }
   .bub a { color:inherit; }
   .bub .orig { margin-top:7px; padding-top:7px; border-top:1px dashed #e5e7eb; font-size:12.5px; color:var(--ink2); }
-  .m.out .bub .orig { border-top-color:rgba(255,255,255,.3); color:#d1fae5; }
+  .m.out .bub .orig { border-top-color:rgba(255,255,255,.25); color:#c9d6e3; }
   .bub .orig i { font-style:normal; font-weight:700; font-size:10.5px; letter-spacing:.4px; text-transform:uppercase; opacity:.8; margin-right:4px; }
   .mt { font-size:11px; color:var(--mute); margin:2px 42px 10px; }
   .mt.out { text-align:right; }
@@ -152,20 +153,20 @@
   input:checked + .sw { background:var(--acc); } input:checked + .sw::after { left:18px; }
   .tog input { display:none; }
   .cbox { display:flex; gap:10px; align-items:flex-end; border:1.5px solid var(--line); border-radius:16px; padding:6px 6px 6px 14px; transition:border-color .15s, box-shadow .15s; }
-  .cbox:focus-within { border-color:var(--acc); box-shadow:0 0 0 4px #16a34a17; }
+  .cbox:focus-within { border-color:var(--acc); box-shadow:0 0 0 4px #ff931e22; }
   .cbox textarea { flex:1; border:0; outline:none; resize:none; min-height:38px; max-height:180px; padding:8px 0; line-height:1.45; background:transparent; font-size:14.5px; }
-  .send { width:42px; height:42px; border-radius:12px; border:0; background:var(--g); color:#fff; cursor:pointer; display:grid; place-items:center; }
+  .send { width:42px; height:42px; border-radius:12px; border:0; background:var(--acc); color:var(--g); cursor:pointer; display:grid; place-items:center; }
   .send:disabled { background:#d1d5db; cursor:default; }
   .preview { margin-top:8px; font-size:12.5px; color:var(--ink2); background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:7px 10px; display:none; }
   .preview.on { display:block; }
-  .preview b { color:var(--g); font-size:11px; letter-spacing:.3px; text-transform:uppercase; margin-right:4px; }
+  .preview b { color:#c2410c; font-size:11px; letter-spacing:.3px; text-transform:uppercase; margin-right:4px; }
   .qr { position:absolute; bottom:calc(100% + 8px); left:0; width:min(420px,calc(100vw - 32px)); max-height:340px; overflow:auto; background:#fff; border-radius:14px; box-shadow:0 16px 40px rgba(0,0,0,.18); border:1px solid var(--line); padding:6px; z-index:20; }
   .qr button { display:block; width:100%; text-align:left; border:0; background:transparent; padding:9px 11px; border-radius:10px; cursor:pointer; }
   .qr button:hover, .qr button.f { background:var(--soft); }
   .qr b { display:block; font-size:13px; } .qr span { display:block; font-size:12.5px; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .closedbar { background:var(--amber-l); color:#92400e; font-size:13px; padding:9px 14px; display:flex; align-items:center; gap:10px; justify-content:space-between; flex-shrink:0; }
   .welcome { flex:1; display:grid; place-items:center; text-align:center; color:var(--ink2); padding:30px; }
-  .welcome .big { width:84px; height:84px; border-radius:26px; background:linear-gradient(135deg,#dcfce7,#bbf7d0); display:grid; place-items:center; margin:0 auto 18px; color:var(--g); }
+  .welcome .big { width:84px; height:84px; border-radius:26px; background:linear-gradient(135deg,#fff3e3,#ffd9a8); display:grid; place-items:center; margin:0 auto 18px; color:var(--g); }
   .welcome h3 { margin:0 0 6px; color:var(--ink); font-size:18px; }
   .welcome p { margin:0; max-width:340px; }
   .kbd { display:inline-block; font-size:11px; padding:1px 6px; border-radius:5px; border:1px solid var(--line); background:#fff; color:var(--ink2); }
@@ -464,10 +465,10 @@ function logout(expired) {
 // ---------------- arranque ----------------
 async function start() {
   if (!TOKEN) return showLogin();
-  $("#root").innerHTML = '<div class="login"><div class="spin" style="border-color:#16a34a33;border-top-color:#16a34a;width:28px;height:28px"></div></div>';
+  $("#root").innerHTML = '<div class="login"><div class="spin" style="border-color:#ff931e33;border-top-color:#ff931e;width:28px;height:28px"></div></div>';
   let me;
   try { me = await api("me"); } catch (e) { if (TOKEN) showLogin(e.message); return; }
-  S.me = me.agent; S.config = me.config; S.schedule = me.schedule; S.counts = me.counts; S.online = me.online; S.agents = me.agents;
+  S.shop = me.shop; S.me = me.agent; S.config = me.config; S.schedule = me.schedule; S.counts = me.counts; S.online = me.online; S.agents = me.agents;
   layout();
   S.rtAgents = RT(me.topic, onAgentEvent);
   S.pingT = setInterval(ping, 60000);
@@ -584,6 +585,7 @@ function renderItems() {
         <div class="pv">${c.last_sender === "agent" ? "Tú: " : ""}${esc(c.last_preview || "")}</div>
         <div class="tags">
           ${waiting ? `<span class="tag wait" data-wait="${c.last_msg_at}">Esperando ${ago(c.last_msg_at)}</span>` : ""}
+          ${c.verified ? '<span class="tag ok" title="Inició sesión con su cuenta de la tienda">✓ Con cuenta</span>' : ""}
           ${c.offline ? '<span class="tag off">Fuera de horario</span>' : ""}
           ${c.status === "closed" ? '<span class="tag ok">Cerrada</span>' : ""}
           ${c.assigned_name ? `<span class="tag ${c.assigned_to === S.me.id ? "mine" : ""}">${esc(c.assigned_name)}</span>` : ""}
@@ -646,7 +648,7 @@ function renderChat(loading, fresh) {
     <div class="chead">
       <button class="ibtn back" id="bk" title="Volver">${I.back}</button>
       <div class="av" style="background:${avColor(c.email || c.name || c.id)};width:40px;height:40px">${esc(initials(c.name, c.email))}</div>
-      <div class="who"><b>${esc(dispName(c))}</b><span>${esc(c.email || "Sin email")} ${c.lang && c.lang !== "es" ? "· escribe en " + esc(LANGS[c.lang] || c.lang) : ""}</span></div>
+      <div class="who"><b>${esc(dispName(c))}${c.verified ? ' <span class="tag ok" style="vertical-align:2px">✓ Con cuenta</span>' : ""}</b><span>${esc(c.email || "Sin email")} ${c.lang && c.lang !== "es" ? "· escribe en " + esc(LANGS[c.lang] || c.lang) : ""}</span></div>
       <select class="in hide-sm" id="asg" style="width:auto;max-width:170px" title="Asignar">
         <option value="">Sin asignar</option>${S.agents.map((a) => `<option value="${a.id}" ${c.assigned_to === a.id ? "selected" : ""}>${esc(a.name)}</option>`).join("")}
       </select>
@@ -710,7 +712,7 @@ function msgsHtml() {
     const out = m.sender === "agent";
     const nx = S.msgs[i + 1];
     const last = !nx || nx.sender !== m.sender || nx.agent_id !== m.agent_id || new Date(nx.created_at).toDateString() !== d;
-    const avBg = out ? "#14532d" : avColor(c.email || c.name || c.id);
+    const avBg = out ? "#172e43" : avColor(c.email || c.name || c.id);
     const avTx = out ? initials(m.agent_name) : initials(c.name, c.email);
     let inner;
     if (out) inner = m.body_es ? `${rich(m.body_es)}<div class="orig"><i>Enviado en inglés</i>${rich(m.body)}</div>` : rich(m.body);
@@ -834,7 +836,9 @@ function renderInfo() {
       <b>${esc(dispName(c))}</b><span>${esc(c.email || "Sin email")}</span>
       <div class="acts">
         ${c.email ? `<a class="btn sm ghost" href="mailto:${esc(c.email)}">${I.mail} Correo</a><button class="btn sm ghost" id="cpe">Copiar email</button>` : ""}
+        ${c.verified && c.customer_id && S.shop ? `<a class="btn sm ghost" target="_blank" rel="noopener" href="https://admin.shopify.com/store/${esc(S.shop)}/customers/${esc(c.customer_id)}">${I.user} Ver en Shopify</a>` : ""}
       </div>
+      ${c.verified ? `<div class="note" style="text-align:left">${I.check}<div><b>Cliente con cuenta en la tienda.</b> Su nombre y email vienen de su cuenta de Shopify${c.orders_count != null ? ` · ${c.orders_count} ${c.orders_count === 1 ? "pedido" : "pedidos"}` : ""}.</div></div>` : ""}
     </div>
     <h4>Detalles</h4>
     <div class="kv">
@@ -948,7 +952,8 @@ function renderSettings() {
 
       <div class="card"><h3>Apariencia y traducción</h3><p class="d">Cómo se ve la burbuja en la tienda.</p>
         <div class="grid2">
-          <div class="field"><label>Color</label><div style="display:flex;gap:8px"><input type="color" id="s_col" value="${esc(c.color)}" style="width:52px;height:44px;border:1.5px solid var(--line);border-radius:12px;padding:3px;background:#fff"><input class="in" id="s_colt" value="${esc(c.color)}" maxlength="7"></div></div>
+          <div class="field"><label>Color principal (encabezado)</label><div style="display:flex;gap:8px"><input type="color" id="s_col" value="${esc(c.color)}" style="width:52px;height:44px;border:1.5px solid var(--line);border-radius:12px;padding:3px;background:#fff"><input class="in" id="s_colt" value="${esc(c.color)}" maxlength="7"></div></div>
+          <div class="field"><label>Color de botones (burbuja y enviar)</label><div style="display:flex;gap:8px"><input type="color" id="s_acc" value="${esc(c.accent || "#ff931e")}" style="width:52px;height:44px;border:1.5px solid var(--line);border-radius:12px;padding:3px;background:#fff"><input class="in" id="s_acct" value="${esc(c.accent || "#ff931e")}" maxlength="7"></div></div>
           <div class="field"><label>Posición</label><div class="seg" id="s_pos">${[["right", "Derecha"], ["left", "Izquierda"]].map(([k, l]) => `<button data-k="${k}" class="${c.position === k ? "act" : ""}">${l}</button>`).join("")}</div></div>
         </div>
         <div class="rowline"><div class="grow"><b>Traducción automática</b><span>Los mensajes del cliente llegan en español y tus respuestas salen en inglés.</span></div>
@@ -981,6 +986,8 @@ function renderSettings() {
     $$("#s_pos button").forEach((b) => b.onclick = () => { c.position = b.dataset.k; $$("#s_pos button").forEach((x) => x.classList.toggle("act", x === b)); });
     $("#s_col").oninput = (e) => { $("#s_colt").value = e.target.value; };
     $("#s_colt").oninput = (e) => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) $("#s_col").value = e.target.value; };
+    $("#s_acc").oninput = (e) => { $("#s_acct").value = e.target.value; };
+    $("#s_acct").oninput = (e) => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) $("#s_acc").value = e.target.value; };
     const drawHol = () => {
       $("#s_hol").innerHTML = (c.holidays || []).length ? c.holidays.sort().map((h) => `<span>${new Date(h + "T12:00").toLocaleDateString("es-CO", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}<button data-h="${h}" title="Quitar">×</button></span>`).join("") : '<span style="background:none;padding:0;color:var(--mute);font-weight:400">Ningún festivo agregado</span>';
       $$("#s_hol button").forEach((b) => b.onclick = () => { c.holidays = c.holidays.filter((x) => x !== b.dataset.h); drawHol(); });
@@ -997,7 +1004,7 @@ function renderSettings() {
     $("#s_save").onclick = async () => {
       const b = $("#s_save"); b.disabled = true;
       const nc = { ...c, enabled: $("#s_en").checked, translate: $("#s_tr").checked, start_time: $("#s_st").value, end_time: $("#s_et").value,
-        title: $("#s_title").value, welcome: $("#s_wel").value, offline_msg: $("#s_off").value, color: $("#s_colt").value,
+        title: $("#s_title").value, welcome: $("#s_wel").value, offline_msg: $("#s_off").value, color: $("#s_colt").value, accent: $("#s_acct").value,
         quick_replies: c.quick_replies.filter((q) => q.t.trim() && q.m.trim()) };
       try {
         await api("save_config", { config: nc });

@@ -82,14 +82,15 @@
   var ICON_SEND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg>';
 
   function css(c) {
+    var a = /^#[0-9a-f]{6}$/i.test(cfg.accent || "") ? cfg.accent : "#ff931e";
     return [
       ":host{all:initial}",
       "*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,Helvetica,Arial,sans-serif}",
-      ".wrap{position:fixed;bottom:20px;" + (cfg.position === "left" ? "left:20px" : "right:20px") + ";z-index:2147483000;display:flex;flex-direction:column;align-items:" + (cfg.position === "left" ? "flex-start" : "flex-end") + ";gap:14px;pointer-events:none}",
+      ".wrap{position:fixed;bottom:64px;" + (cfg.position === "left" ? "left:20px" : "right:20px") + ";z-index:2147483000;display:flex;flex-direction:column;align-items:" + (cfg.position === "left" ? "flex-start" : "flex-end") + ";gap:14px;pointer-events:none}",
       ".wrap>*{pointer-events:auto}",
-      ".fab{position:relative;width:60px;height:60px;border-radius:50%;border:0;background:" + c + ";color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.24),0 2px 6px rgba(0,0,0,.16);transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s}",
+      ".fab{position:relative;width:60px;height:60px;border-radius:50%;border:0;background:" + a + ";color:" + c + ";display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.24),0 2px 6px rgba(0,0,0,.16);transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s}",
       ".fab:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 14px 34px rgba(0,0,0,.28)}",
-      ".fab:focus-visible{outline:3px solid " + c + "55;outline-offset:3px}",
+      ".fab:focus-visible{outline:3px solid " + a + "66;outline-offset:3px}",
       ".fab .i{position:absolute;display:grid;place-items:center;transition:transform .25s,opacity .2s}",
       ".fab .i2{opacity:0;transform:rotate(-90deg) scale(.6)}",
       ".open .fab .i1{opacity:0;transform:rotate(90deg) scale(.6)}.open .fab .i2{opacity:1;transform:none}",
@@ -100,23 +101,24 @@
       ".teaser{max-width:260px;background:#fff;color:#111827;border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.16);cursor:pointer;position:relative;animation:pop .35s cubic-bezier(.2,.8,.2,1)}",
       ".teaser .x{position:absolute;top:-8px;" + (cfg.position === "left" ? "right" : "left") + ":-8px;width:22px;height:22px;border-radius:50%;border:0;background:#374151;color:#fff;font-size:13px;line-height:22px;cursor:pointer;padding:0}",
       ".open .teaser{display:none}",
-      ".panel{width:380px;height:min(620px,calc(100vh - 110px));background:#fff;border-radius:20px;overflow:hidden;display:none;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.25),0 4px 14px rgba(0,0,0,.08);transform-origin:bottom " + (cfg.position === "left" ? "left" : "right") + "}",
+      ".panel{width:380px;height:min(620px,calc(100vh - 160px));background:#fff;border-radius:20px;overflow:hidden;display:none;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.25),0 4px 14px rgba(0,0,0,.08);transform-origin:bottom " + (cfg.position === "left" ? "left" : "right") + "}",
       ".open .panel{display:flex;animation:pop .28s cubic-bezier(.2,.8,.2,1)}",
       "@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}",
       ".hd{background:linear-gradient(135deg," + c + "," + shade(c, -28) + ");color:#fff;padding:18px 18px 16px;display:flex;gap:12px;align-items:center;flex-shrink:0}",
-      ".av{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center;font-weight:800;font-size:15px;letter-spacing:.5px;position:relative;flex-shrink:0;border:1.5px solid rgba(255,255,255,.35)}",
+      ".av{width:44px;height:44px;border-radius:50%;background:" + a + ";color:" + c + ";display:grid;place-items:center;font-weight:800;font-size:15px;letter-spacing:.5px;position:relative;flex-shrink:0;border:1.5px solid rgba(255,255,255,.35)}",
       ".av .s{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;background:#22c55e;border:2.5px solid " + c + "}",
       ".av .s.off{background:#9ca3af}",
       ".hd .t{flex:1;min-width:0}.hd b{display:block;font-size:16px;font-weight:700;letter-spacing:-.1px}",
       ".hd small{display:block;font-size:12.5px;opacity:.88;margin-top:2px;line-height:1.35}",
       ".hd .cl{width:36px;height:36px;border-radius:10px;border:0;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;display:grid;place-items:center;flex-shrink:0}",
       ".hd .cl:hover{background:rgba(255,255,255,.22)}",
+      ".hd{border-bottom:3px solid " + a + "}",
       ".hours{display:flex;align-items:center;gap:8px;font-size:12px;color:#4b5563;background:#f9fafb;border-bottom:1px solid #f0f0f0;padding:8px 16px;flex-shrink:0}",
       ".hours i{width:7px;height:7px;border-radius:50%;background:#22c55e;flex-shrink:0}.hours i.off{background:#f59e0b}",
       ".body{flex:1;overflow-y:auto;padding:16px 14px 8px;background:#f6f7f9;scroll-behavior:smooth;overscroll-behavior:contain}",
       ".row{display:flex;margin:3px 0;gap:8px;align-items:flex-end}",
       ".row.me{justify-content:flex-end}",
-      ".row .mav{width:28px;height:28px;border-radius:50%;background:" + c + ";color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;flex-shrink:0}",
+      ".row .mav{width:28px;height:28px;border-radius:50%;background:" + c + ";color:" + a + ";font-size:11px;font-weight:700;display:grid;place-items:center;flex-shrink:0}",
       ".row .mav.h{visibility:hidden}",
       ".b{max-width:78%;padding:9px 13px;border-radius:18px;font-size:14.5px;line-height:1.42;word-wrap:break-word;overflow-wrap:anywhere;white-space:normal}",
       ".them .b{background:#fff;color:#111827;border-bottom-left-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.06)}",
@@ -136,22 +138,25 @@
       "label{display:block;font-size:12px;font-weight:600;color:#374151;margin:10px 0 5px}",
       "label em{font-style:normal;font-weight:400;color:#9ca3af}",
       "input,textarea{width:100%;border:1.5px solid #e5e7eb;border-radius:12px;padding:10px 12px;font-size:16px;color:#111827;background:#fff;outline:none;transition:border-color .15s,box-shadow .15s}",
-      "input:focus,textarea:focus{border-color:" + c + ";box-shadow:0 0 0 3px " + c + "22}",
+      "input:focus,textarea:focus{border-color:" + a + ";box-shadow:0 0 0 3px " + a + "33}",
       "textarea{resize:none;min-height:84px;line-height:1.4}",
-      ".go{margin-top:14px;width:100%;height:46px;border:0;border-radius:12px;background:" + c + ";color:#fff;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}",
+      ".go{margin-top:14px;width:100%;height:48px;border:0;border-radius:999px;background:" + a + ";color:" + c + ";text-transform:uppercase;letter-spacing:.4px;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}",
       ".go:disabled{opacity:.6;cursor:default}",
+      ".who{display:flex;align-items:center;gap:10px;background:#f3f6f9;border-radius:12px;padding:10px 12px;margin-bottom:4px}",
+      ".who i{width:34px;height:34px;border-radius:50%;background:" + c + ";color:" + a + ";display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;flex-shrink:0}",
+      ".who b{display:block;font-size:13.5px;color:#111827}.who span{display:block;font-size:12px;color:#6b7280;word-break:break-all}",
       ".err{color:#b91c1c;font-size:12.5px;margin-top:8px;display:none}.err.on{display:block}",
       ".hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}",
       ".comp{display:flex;gap:8px;align-items:flex-end;padding:10px 12px 12px;border-top:1px solid #f0f0f0;background:#fff;flex-shrink:0}",
       ".comp textarea{min-height:44px;max-height:120px;border-radius:22px;padding:11px 16px;font-size:15px}",
-      ".comp button{width:44px;height:44px;border-radius:50%;border:0;background:" + c + ";color:#fff;cursor:pointer;display:grid;place-items:center;flex-shrink:0;transition:transform .15s,opacity .15s}",
+      ".comp button{width:44px;height:44px;border-radius:50%;border:0;background:" + a + ";color:" + c + ";cursor:pointer;display:grid;place-items:center;flex-shrink:0;transition:transform .15s,opacity .15s}",
       ".comp button:disabled{opacity:.4;cursor:default}",
       ".comp button:not(:disabled):hover{transform:scale(1.06)}",
       ".foot{text-align:center;font-size:10.5px;color:#b0b5bd;padding:0 0 8px;background:#fff;flex-shrink:0}",
       ".closed{background:#fff;border-top:1px solid #f0f0f0;padding:12px;text-align:center;font-size:13px;color:#6b7280;flex-shrink:0}",
-      ".closed button{margin-top:8px;border:1.5px solid " + c + ";background:#fff;color:" + c + ";border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:13px}",
+      ".closed button{margin-top:8px;border:0;background:" + a + ";color:" + c + ";border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:13px}",
       "@media (max-width:520px){",
-      ".wrap{bottom:14px;" + (cfg.position === "left" ? "left:14px" : "right:14px") + "}",
+      ".wrap{bottom:56px;" + (cfg.position === "left" ? "left:14px" : "right:14px") + "}",
       ".fab{width:56px;height:56px}",
       ".open.wrap{inset:0;bottom:0;left:0;right:0;gap:0}",
       ".open .fab{display:none}",
@@ -236,8 +241,9 @@
         '<form class="card" novalidate>' +
         "<h4>" + (cfg.open ? "Start a conversation" : "Leave us a message") + "</h4>" +
         "<p>" + (cfg.open ? "Our team is here to help with products, shipping and orders." : esc(cfg.next_text || "We'll reply by email as soon as we're back.")) + "</p>" +
-        '<label>Name <em>(optional)</em></label><input name="cname" autocomplete="name" maxlength="80">' +
-        "<label>Email " + (cfg.open ? "<em>(so we can follow up)</em>" : "") + '</label><input name="cemail" type="email" autocomplete="email" inputmode="email" maxlength="120"' + (cfg.open ? "" : " required") + ">" +
+        (me ? '<div class="who"><i>' + esc(((me.first_name || me.name || me.email || "?") + "").slice(0, 1).toUpperCase()) + "</i><div><b>Signed in as " + esc(me.first_name || me.name || "customer") + "</b><span>" + esc(me.email) + "</span></div></div>"
+          : '<label>Name <em>(optional)</em></label><input name="cname" autocomplete="name" maxlength="80">' +
+        "<label>Email " + (cfg.open ? "<em>(so we can follow up)</em>" : "") + '</label><input name="cemail" type="email" autocomplete="email" inputmode="email" maxlength="120"' + (cfg.open ? "" : " required") + ">") +
         '<label>Message</label><textarea name="cmsg" maxlength="2000" required placeholder="How can we help?"></textarea>' +
         '<input class="hp" name="cweb" tabindex="-1" autocomplete="off" aria-hidden="true">' +
         '<div class="err"></div><button class="go" type="submit">' + (cfg.open ? "Start chat" : "Send message") + " " + ICON_SEND + "</button></form></div>";
@@ -279,18 +285,18 @@
   function start(f) {
     var err = f.querySelector(".err"), go = f.querySelector(".go");
     var q = function (n) { return f.querySelector("[name=" + n + "]"); };
-    var name = q("cname").value.trim(), email = q("cemail").value.trim(), message = q("cmsg").value.trim();
+    var name = me ? (me.name || "") : q("cname").value.trim(), email = me ? me.email : q("cemail").value.trim(), message = q("cmsg").value.trim();
     err.classList.remove("on");
     var fail = function (t) { err.textContent = t; err.classList.add("on"); };
     if (!message) return fail("Please type a message.");
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail("Please enter a valid email.");
     if (!cfg.open && !email) return fail("Please enter your email so we can reply.");
     go.disabled = true;
-    post({ action: "w_start", vt: vt(), name: name, email: email, message: message, page: location.href, referrer: document.referrer, hp: q("cweb").value })
+    post({ action: "w_start", vt: vt(), name: name, email: email, message: message, page: location.href, referrer: document.referrer, hp: q("cweb").value, cust: me })
       .then(function (r) {
         conv = r.conv; ls("shChatConv", conv); topic = r.channel; status = "open";
         msgs = r.messages; lastId = msgs.length ? msgs[msgs.length - 1].id : 0;
-        if (!r.open) msgs.push({ id: -1, sender: "system", body: "Thanks! We got your message and will reply to " + email + " as soon as we're back." });
+        if (!r.open) msgs.push({ id: -1, sender: "system", body: "Thanks! We got your message and will reply to " + (email || "you") + " as soon as we're back." });
         else msgs.push({ id: -1, sender: "system", body: "Thanks! A team member will be with you shortly." });
         render(); connect();
       })
@@ -304,7 +310,7 @@
     sending = true; bt.disabled = true;
     var tmp = { id: "tmp", sender: "visitor", body: text, created_at: new Date().toISOString() };
     msgs.push(tmp); ta.value = ""; ta.style.height = "auto"; render();
-    post({ action: "w_send", vt: vt(), conv: conv, text: text, page: location.href })
+    post({ action: "w_send", vt: vt(), conv: conv, text: text, page: location.href, cust: me })
       .then(function (r) {
         msgs = msgs.filter(function (m) { return m !== tmp; });
         add([r.message]);
@@ -366,6 +372,18 @@
       .catch(function (e) { if (/not found/i.test(e.message)) reset(); });
   }
 
+  // ---------- cliente con sesi\u00f3n iniciada en la tienda (Shopify lo firma a trav\u00e9s del app proxy) ----------
+  var me = null;
+  function whoami() {
+    var root = (window.Shopify && Shopify.routes && Shopify.routes.root) || "/";
+    var t = new Promise(function (res) { setTimeout(function () { res(null); }, 4000); });
+    var f = fetch(root + "apps/ofertas/chat_me", { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (t2) { var j = JSON.parse(String(t2 || "").trim() || "{}"); return j && j.logged_in && j.email && /^[a-f0-9]{64}$/.test(j.sig || "") ? j : null; })
+      .catch(function () { return null; });
+    return Promise.race([f, t]);
+  }
+
   // ---------- arranque ----------
   function boot() {
     var cached = null;
@@ -374,7 +392,8 @@
       try { sessionStorage.setItem("shChatCfg", JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
       return d;
     });
-    p.then(function (d) {
+    Promise.all([p, whoami()]).then(function (x) {
+      var d = x[0]; me = x[1];
       cfg = d;
       if (!cfg.enabled) return;
       var after = function () {
