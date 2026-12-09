@@ -145,6 +145,15 @@
       ".who{display:flex;align-items:center;gap:10px;background:#f3f6f9;border-radius:12px;padding:10px 12px;margin-bottom:4px}",
       ".who i{width:34px;height:34px;border-radius:50%;background:" + c + ";color:" + a + ";display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;flex-shrink:0}",
       ".who b{display:block;font-size:13.5px;color:#111827}.who span{display:block;font-size:12px;color:#6b7280;word-break:break-all}",
+      ".chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px 36px}",
+      ".chips button{border:1.5px solid " + a + ";background:#fff;color:" + c + ";border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;line-height:1.2;transition:background .15s}",
+      ".chips button:hover{background:" + a + "22}",
+      ".cchips{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 0;background:#fff;border-top:1px solid #f0f0f0;scrollbar-width:none}",
+      ".cchips::-webkit-scrollbar{display:none}",
+      ".cchips button{flex-shrink:0;border:1.5px solid #e5e7eb;background:#fff;color:#374151;border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:600;cursor:pointer}",
+      ".cchips button:hover{border-color:" + a + ";color:" + c + "}",
+      ".cchips + .comp{border-top:0}",
+      ".row .mav.bot{background:" + a + ";color:" + c + "}",
       ".err{color:#b91c1c;font-size:12.5px;margin-top:8px;display:none}.err.on{display:block}",
       ".hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}",
       ".comp{display:flex;gap:8px;align-items:flex-end;padding:10px 12px 12px;border-top:1px solid #f0f0f0;background:#fff;flex-shrink:0}",
@@ -173,6 +182,11 @@
     return "#" + ((1 << 24) + (f(r) << 16) + (f(g) << 8) + f(b)).toString(16).slice(1);
   }
 
+  var TOPICS = [["Shipping", "How long does shipping take?"], ["Track my order", "Where is my order?"], ["Returns", "How do I return an item?"], ["Talk to a person", "I'd like to talk to a person."]];
+  function chipsHtml(cls) {
+    return '<div class="' + cls + '">' + TOPICS.map(function (t, i) { return '<button type="button" data-topic="' + i + '">' + esc(t[0]) + "</button>"; }).join("") + "</div>";
+  }
+  var BOT_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9z"/></svg>';
   function statusLine() {
     if (cfg.open) return "We're online \u00b7 We typically reply in a few minutes";
     return "We're away right now" + (cfg.next_text ? " \u00b7 " + cfg.next_text : "");
@@ -221,7 +235,7 @@
     if (isOpen) {
       unread = 0; badge();
       if (conv) { poll(true); }
-      setTimeout(function () { var f = $(".cwrap textarea") || $(".body input"); if (f && !mobile) f.focus(); scrollDown(); }, 60);
+      setTimeout(function () { var f = $(".cwrap textarea"); if (f && !mobile) f.focus(); if (conv) scrollDown(); else $(".body").scrollTop = 0; }, 60);
     }
     schedulePoll();
   }
@@ -238,6 +252,7 @@
     if (!conv) {
       body.innerHTML = '<div class="start">' +
         '<div class="row them"><div class="mav">SH</div><div class="b">' + rich(cfg.open ? cfg.welcome : cfg.offline_msg) + "</div></div>" +
+        (cfg.bot ? chipsHtml("chips") : "") +
         '<form class="card" novalidate>' +
         "<h4>" + (cfg.open ? "Start a conversation" : "Leave us a message") + "</h4>" +
         "<p>" + (cfg.open ? "Our team is here to help with products, shipping and orders." : esc(cfg.next_text || "We'll reply by email as soon as we're back.")) + "</p>" +
@@ -250,6 +265,14 @@
       cw.innerHTML = '<div class="foot">Survivor Hand \u00b7 Live support</div>';
       var f = body.querySelector("form");
       f.addEventListener("submit", function (e) { e.preventDefault(); start(f); });
+      Array.prototype.forEach.call(body.querySelectorAll(".chips button"), function (b) {
+        b.addEventListener("click", function () {
+          var msg = f.querySelector("[name=cmsg]"), em = f.querySelector("[name=cemail]");
+          msg.value = TOPICS[+b.getAttribute("data-topic")][1];
+          if (!cfg.open && em && !em.value.trim()) { em.focus(); var er = f.querySelector(".err"); er.textContent = "Please enter your email so we can reply."; er.classList.add("on"); return; }
+          start(f);
+        });
+      });
       f.querySelector("[name=cmsg]").addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); start(f); } });
       return;
     }
@@ -260,8 +283,9 @@
       if (m.sender === "system") { h += '<div class="sys">' + rich(m.body) + "</div>"; prev = null; return; }
       var me = m.sender === "visitor";
       var next = msgs[i + 1];
-      var lastOfGroup = !next || next.sender !== m.sender;
-      h += '<div class="row ' + (me ? "me" : "them") + '">' + (me ? "" : '<div class="mav' + (lastOfGroup ? "" : " h") + '">' + esc((m.name || "S").slice(0, 1).toUpperCase()) + "</div>") +
+      var lastOfGroup = !next || next.sender !== m.sender || next.name !== m.name;
+      var isBot = m.sender === "bot";
+      h += '<div class="row ' + (me ? "me" : "them") + '">' + (me ? "" : '<div class="mav' + (isBot ? " bot" : "") + (lastOfGroup ? "" : " h") + '">' + (isBot ? BOT_ICON : esc((m.name || "S").slice(0, 1).toUpperCase())) + "</div>") +
         '<div class="b">' + rich(m.body) + "</div></div>";
       if (lastOfGroup) h += '<div class="meta ' + (me ? "me" : "them") + '">' + (me ? "" : esc(m.name || "Support") + " \u00b7 ") + hhmm(m.created_at) + "</div>";
       prev = m;
@@ -272,13 +296,18 @@
       cw.innerHTML = '<div class="closed">This conversation was closed.<br><button type="button">Send another message</button></div>';
       cw.querySelector("button").addEventListener("click", function () { status = "open"; render(); var t = $(".cwrap textarea"); if (t) t.focus(); });
     } else if (!cw.querySelector(".comp")) {
-      cw.innerHTML = '<div class="comp"><textarea rows="1" maxlength="2000" placeholder="Type your message\u2026" aria-label="Message"></textarea><button type="button" aria-label="Send" disabled>' + ICON_SEND + '</button></div><div class="foot">Survivor Hand \u00b7 Live support</div>';
+      cw.innerHTML = (cfg.bot ? chipsHtml("cchips") : "") + '<div class="comp"><textarea rows="1" maxlength="2000" placeholder="Type your message\u2026" aria-label="Message"></textarea><button type="button" aria-label="Send" disabled>' + ICON_SEND + '</button></div><div class="foot">Survivor Hand \u00b7 Live support</div>';
       var ta = cw.querySelector("textarea"), bt = cw.querySelector("button");
       var grow = function () { ta.style.height = "auto"; ta.style.height = Math.min(120, ta.scrollHeight + 2) + "px"; bt.disabled = !ta.value.trim() || sending; };
       ta.addEventListener("input", function () { grow(); if (rt && Date.now() - lastTypingSent > 2500 && ta.value.trim()) { lastTypingSent = Date.now(); rt.say("typing", { who: "visitor", text: ta.value.slice(0, 200) }); } });
       ta.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
       bt.addEventListener("click", send);
+      Array.prototype.forEach.call(cw.querySelectorAll(".cchips button"), function (b) {
+        b.addEventListener("click", function () { ta.value = TOPICS[+b.getAttribute("data-topic")][1]; send(); });
+      });
     }
+    var cc = cw.querySelector(".cchips");
+    if (cc) cc.style.display = msgs.some(function (m) { return m.sender === "agent"; }) ? "none" : "";
     scrollDown();
   }
 
@@ -296,9 +325,10 @@
       .then(function (r) {
         conv = r.conv; ls("shChatConv", conv); topic = r.channel; status = "open";
         msgs = r.messages; lastId = msgs.length ? msgs[msgs.length - 1].id : 0;
-        if (!r.open) msgs.push({ id: -1, sender: "system", body: "Thanks! We got your message and will reply to " + (email || "you") + " as soon as we're back." });
+        if (cfg.bot) { /* el asistente responde desde el servidor */ }
+        else if (!r.open) msgs.push({ id: -1, sender: "system", body: "Thanks! We got your message and will reply to " + (email || "you") + " as soon as we're back." });
         else msgs.push({ id: -1, sender: "system", body: "Thanks! A team member will be with you shortly." });
-        render(); connect();
+        render(); connect(); botTyping();
       })
       .catch(function (e) { go.disabled = false; fail(e.message); });
   }
@@ -332,13 +362,25 @@
       if (typeof m.id === "number" && m.id > 0 && msgs.some(function (x) { return x.id === m.id; })) return;
       msgs.push(m); added++;
       if (m.id > lastId) lastId = m.id;
-      if (m.sender === "agent") {
+      if (m.sender === "agent" || m.sender === "bot") {
         typingOff();
         if (!isOpen || document.hidden) { unread++; badge(); }
         if (fromAgent !== false) beep();
       }
     });
-    if (added) render();
+    if (added) {
+      msgs.sort(function (x, y) { var a = typeof x.id === "number" && x.id > 0 ? x.id : 1e15, b = typeof y.id === "number" && y.id > 0 ? y.id : 1e15; return a - b; });
+      render();
+    }
+  }
+  // mientras el asistente prepara su respuesta se ven los puntos de "escribiendo"
+  function botTyping() {
+    if (!cfg.bot || status === "closed" || msgs.some(function (m) { return m.sender === "agent"; })) return;
+    setTimeout(function () {
+      var t = $(".typing"); if (!t) return;
+      t.classList.add("on"); var av = t.querySelector(".mav"); if (av) { av.className = "mav bot"; av.innerHTML = BOT_ICON; }
+      scrollDown(); clearTimeout(agentTypingT); agentTypingT = setTimeout(typingOff, 5000);
+    }, 250);
   }
   function typingOff() { var t = $(".typing"); if (t) t.classList.remove("on"); clearTimeout(agentTypingT); }
 
@@ -348,7 +390,7 @@
       if (ev === "msg" && p) { if (p.sender === "visitor" && msgs.some(function (x) { return x.id === "tmp"; })) return; add([p]); }
       else if (ev === "status" && p) { status = p.status; render(); }
       else if (ev === "typing" && p && p.who === "agent") {
-        var t = $(".typing"); if (t) { t.classList.add("on"); var a = t.querySelector(".mav"); if (a) a.textContent = (p.name || "S").slice(0, 1).toUpperCase(); scrollDown(); }
+        var t = $(".typing"); if (t) { t.classList.add("on"); var a = t.querySelector(".mav"); if (a) { a.className = "mav"; a.textContent = (p.name || "S").slice(0, 1).toUpperCase(); } scrollDown(); }
         clearTimeout(agentTypingT); agentTypingT = setTimeout(typingOff, 6000);
       } else if (ev === "_joined") { poll(); }
       schedulePoll();
@@ -367,7 +409,9 @@
   }
   function poll(seen) {
     if (!conv) return Promise.resolve();
-    return post({ action: "w_poll", vt: vt(), conv: conv, after: lastId, seen: !!(seen || isOpen) })
+    var ids = msgs.filter(function (m) { return typeof m.id === "number" && m.id > 0; }).map(function (m) { return m.id; });
+    var since = ids.length > 30 ? ids[ids.length - 31] : 0;
+    return post({ action: "w_poll", vt: vt(), conv: conv, after: since, seen: !!(seen || isOpen) })
       .then(function (r) { if (r.status !== status && r.status) { status = r.status; render(); } add(r.messages, true); })
       .catch(function (e) { if (/not found/i.test(e.message)) reset(); });
   }
