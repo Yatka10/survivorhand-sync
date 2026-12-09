@@ -1098,9 +1098,7 @@ function renderSettings() {
         </div>
       </div>
 
-      <div class="card"><h3>${ci(I.spark)}Automatic reply</h3><p class="d">When a customer writes, they get one automatic reply. After that, only your team answers.</p>
-        <div class="rowline"><div class="grow"><b>Automatic reply enabled</b><span>Sent once per conversation, only if nobody on the team has replied yet.</span></div>
-          <label class="tog"><input type="checkbox" id="s_bot" ${c.bot_enabled ? "checked" : ""}><span class="sw"></span></label></div>
+      <div class="card"><h3>${ci(I.spark)}Automatic reply</h3><p class="d">When a customer writes, they get one automatic reply as a normal chat message. After that, only your team answers.</p>
         <div class="note">${I.msg}<div><b>During business hours:</b> “Thanks for your message! A team member will reply here in a few moments.”<br><br><b>After hours:</b> “Thanks for your message! We're closed right now. We'll be back tomorrow at 8:00 AM ET. We'll answer you here then.” <span style="opacity:.75">(the day and time update automatically)</span></div></div>
         <div class="field" style="margin-top:14px"><label>Sender name (customers see it)</label><input class="in" id="s_botn" maxlength="40" value="${esc(c.bot_name || "Survivor Hand Assistant")}"></div>
       </div>
@@ -1154,7 +1152,7 @@ function renderSettings() {
       const nc = { ...c, enabled: $("#s_en").checked, start_time: $("#s_st").value, end_time: $("#s_et").value,
         title: $("#s_title").value, welcome: $("#s_wel").value, offline_msg: $("#s_off").value, color: $("#s_colt").value, accent: $("#s_acct").value,
         quick_replies: c.quick_replies.filter((q) => q.t.trim() && q.m.trim()),
-        bot_enabled: $("#s_bot").checked, bot_name: $("#s_botn").value, faq: Array.isArray(c.faq) ? c.faq : [] };
+        bot_enabled: true, bot_name: $("#s_botn").value, faq: Array.isArray(c.faq) ? c.faq : [] };
       try {
         await api("save_config", { config: nc });
         const me = await api("me"); S.config = me.config; S.schedule = me.schedule;

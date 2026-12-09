@@ -325,9 +325,7 @@
       .then(function (r) {
         conv = r.conv; ls("shChatConv", conv); topic = r.channel; status = "open";
         msgs = r.messages; lastId = msgs.length ? msgs[msgs.length - 1].id : 0;
-        if (cfg.bot) { /* el asistente responde desde el servidor */ }
-        else if (!r.open) msgs.push({ id: -1, sender: "system", body: "Thanks! We got your message and will reply to " + (email || "you") + " as soon as we're back." });
-        else msgs.push({ id: -1, sender: "system", body: "Thanks! A team member will be with you shortly." });
+        // la primera respuesta llega del servidor como un mensaje normal (burbuja)
         render(); connect(); botTyping();
       })
       .catch(function (e) { go.disabled = false; fail(e.message); });
@@ -375,7 +373,7 @@
   }
   // mientras el asistente prepara su respuesta se ven los puntos de "escribiendo"
   function botTyping() {
-    if (!cfg.bot || status === "closed" || msgs.some(function (m) { return m.sender === "agent"; })) return;
+    if (status === "closed" || msgs.some(function (m) { return m.sender === "agent" || m.sender === "bot"; })) return;
     setTimeout(function () {
       var t = $(".typing"); if (!t) return;
       t.classList.add("on"); var av = t.querySelector(".mav"); if (av) { av.className = "mav bot"; av.innerHTML = BOT_ICON; }
