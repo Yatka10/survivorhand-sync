@@ -44,6 +44,9 @@
   .lcard .logo { width:56px; height:56px; border-radius:16px; background:#172e43; display:grid; place-items:center; color:#ff931e; margin-bottom:18px; box-shadow:0 8px 20px rgba(23,46,67,.3); }
   .lcard h1 { margin:0; font-size:22px; letter-spacing:-.3px; }
   .lcard p { margin:6px 0 22px; color:var(--ink2); }
+  .lcard .steps { margin:-8px 0 18px; padding-left:20px; color:var(--ink2); line-height:1.55; }
+  .lcard .steps li { margin:5px 0; }
+  .lcard .steps a { color:#b45f06; }
   .field { margin-bottom:14px; }
   .field label { display:block; font-size:12.5px; font-weight:600; color:#374151; margin-bottom:6px; }
   .in { width:100%; height:44px; border:1.5px solid var(--line); border-radius:12px; padding:0 14px; background:#fff; outline:none; transition:border-color .15s, box-shadow .15s; font-size:15px; }
@@ -340,7 +343,7 @@ async function api(action, body = {}) {
   const r = await fetch(FN, { method: "POST", headers: { "Content-Type": "application/json", "x-chat-token": TOKEN || "" }, body: JSON.stringify({ action, ...body }) });
   let j = {};
   try { j = await r.json(); } catch (e) {}
-  if (r.status === 401 && j.auth) { logout(true); throw new Error(j.error || "Sesión terminada"); }
+  if (r.status === 401 && j.auth && !action.startsWith("shopify_")) { logout(true); throw new Error(j.error || "Sesión terminada"); }
   if (!r.ok || j.error) throw new Error(j.error || "Error de conexión");
   return j;
 }
@@ -453,6 +456,58 @@ const S = {
 };
 
 // ---------------- login ----------------
+// Dentro del admin de Shopify se entra solo, con la cuenta de Shopify de cada persona.
+const EMB = () => window.top !== window.self && !!window.shopify && typeof window.shopify.idToken === "function";
+const SPIN = '<div class="login"><div class="spin" style="border-color:#ff931e33;border-top-color:#ff931e;width:28px;height:28px"></div></div>';
+const SECRET_URL = "https://dev.shopify.com/dashboard/12664899/apps/458097098753/settings";
+async function shopifyEnter() {
+  $("#root").innerHTML = SPIN;
+  try {
+    const r = await api("shopify_login", { id_token: await shopify.idToken() });
+    if (r.setup) return showSetup();
+    TOKEN = r.token; LS.set("shChatToken", TOKEN);
+    start();
+  } catch (e) { showShopErr(e.message); }
+}
+function showShopErr(msg) {
+  $("#root").innerHTML = `
+  <div class="login"><div class="lcard">
+    <div class="logo">${I.logo}</div>
+    <h1>Chat en vivo</h1>
+    <p>No se pudo entrar con tu cuenta de Shopify.</p>
+    <div class="msg-err">${esc(msg || "")}</div>
+    <button class="btn big" id="sr">Intentar otra vez</button>
+    <button class="btn ghost" id="sp" style="width:100%;margin-top:8px">Entrar con usuario y contraseña</button>
+  </div></div>`;
+  $("#sr").onclick = shopifyEnter;
+  $("#sp").onclick = () => showLogin();
+}
+function showSetup(msg) {
+  $("#root").innerHTML = `
+  <div class="login"><form class="lcard" id="sf" style="max-width:440px">
+    <div class="logo">${I.logo}</div>
+    <h1>Conectar con Shopify</h1>
+    <p>Solo se hace una vez. Después, cada persona del equipo entra directo con su cuenta de Shopify.</p>
+    <ol class="steps">
+      <li>Abre <a href="${SECRET_URL}" target="_blank" rel="noopener"><b>la configuración de la app</b></a> (se abre en otra pestaña).</li>
+      <li>En <b>Client secret</b>, pulsa el botón de copiar.</li>
+      <li>Pégalo aquí abajo y pulsa <b>Conectar</b>.</li>
+    </ol>
+    <div class="field"><label for="ss">Client secret</label><input class="in" id="ss" type="password" autocomplete="off" spellcheck="false" required></div>
+    <div class="msg-err" id="se">${esc(msg || "")}</div>
+    <button class="btn big" id="sb">Conectar</button>
+  </form></div>`;
+  $("#sf").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const b = $("#sb"); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+    try {
+      const r = await api("shopify_setup", { secret: $("#ss").value.trim(), id_token: await shopify.idToken() });
+      TOKEN = r.token; LS.set("shChatToken", TOKEN);
+      toast("¡Conectado! Ya entras con tu cuenta de Shopify");
+      start();
+    } catch (err) { $("#se").textContent = err.message; b.disabled = false; b.textContent = "Conectar"; }
+  });
+}
 function showLogin(msg) {
   $("#root").innerHTML = `
   <div class="login"><form class="lcard" id="lf" autocomplete="on">
@@ -480,15 +535,16 @@ function logout(expired) {
   TOKEN = null; LS.set("shChatToken", null);
   S.rtAgents?.close(); S.rtConv?.close(); S.rtAgents = S.rtConv = null;
   clearInterval(S.pingT); clearInterval(S.clockT); clearTimeout(S.pollT);
+  if (EMB()) return expired ? shopifyEnter() : showShopErr("Cerraste sesión.");
   showLogin(expired ? "Tu sesión terminó. Vuelve a entrar." : "");
 }
 
 // ---------------- arranque ----------------
 async function start() {
-  if (!TOKEN) return showLogin();
-  $("#root").innerHTML = '<div class="login"><div class="spin" style="border-color:#ff931e33;border-top-color:#ff931e;width:28px;height:28px"></div></div>';
+  if (!TOKEN) return EMB() ? shopifyEnter() : showLogin();
+  $("#root").innerHTML = SPIN;
   let me;
-  try { me = await api("me"); } catch (e) { if (TOKEN) showLogin(e.message); return; }
+  try { me = await api("me"); } catch (e) { if (TOKEN) { if (EMB()) showShopErr(e.message); else showLogin(e.message); } return; }
   S.shop = me.shop; S.me = me.agent; S.config = me.config; S.schedule = me.schedule; S.counts = me.counts; S.online = me.online; S.agents = me.agents;
   layout();
   S.rtAgents = RT(me.topic, onAgentEvent);
@@ -1093,14 +1149,14 @@ async function widgetBox() {
 async function renderTeam() {
   const admin = S.me.role === "admin";
   const page = $("#page");
-  page.innerHTML = `<div class="inner"><h1>Equipo</h1><p class="sub">Personas que responden el chat. Cada una entra con su usuario y contraseña.</p><div class="card" id="tm"><div class="hint">Cargando…</div></div></div>`;
+  page.innerHTML = `<div class="inner"><h1>Equipo</h1><p class="sub">Personas que responden el chat. Cada una entra con su propia cuenta de Shopify al abrir la app <b>Survivorhand Chat</b>; aparece aquí la primera vez que entra. Para dar acceso a alguien, dale permiso a la app en Shopify → Settings → Users.</p><div class="card" id="tm"><div class="hint">Cargando…</div></div></div>`;
   try {
     const r = await api("agents"); S.agents = r.agents.filter((a) => a.active);
     const on = (a) => a.last_seen && Date.now() - new Date(a.last_seen).getTime() < 3 * 60000;
-    $("#tm").innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px"><h3>Agentes (${r.agents.length})</h3>${admin ? '<button class="btn sm" id="ag_new">+ Agregar persona</button>' : ""}</div>` +
+    $("#tm").innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px"><h3>Agentes (${r.agents.length})</h3>${admin ? '<button class="btn sm ghost" id="ag_new">+ Usuario con contraseña</button>' : ""}</div>` +
       r.agents.map((a) => `<div class="rowline">
         <div class="av" style="background:${a.active ? avColor(a.username) : "#d1d5db"}">${esc(initials(a.name))}</div>
-        <div class="grow"><b>${esc(a.name)} ${a.id === S.me.id ? '<span class="pill">Tú</span>' : ""}</b><span>@${esc(a.username)} · ${a.role === "admin" ? "Administrador" : "Agente"}${a.active ? "" : " · desactivado"}</span></div>
+        <div class="grow"><b>${esc(a.name)} ${a.id === S.me.id ? '<span class="pill">Tú</span>' : ""}</b><span>${a.shopify ? "Cuenta de Shopify" + (a.email ? " · " + esc(a.email) : "") : "@" + esc(a.username)} · ${a.role === "admin" ? "Administrador" : "Agente"}${a.active ? "" : " · desactivado"}</span></div>
         <span class="pill ${on(a) ? "ok" : ""}"><i></i>${on(a) ? "En línea" : a.last_seen ? "Visto " + ago(a.last_seen) : "Nunca ha entrado"}</span>
         ${admin ? `<button class="btn sm ghost" data-ed="${a.id}">Editar</button>` : ""}
       </div>`).join("");
@@ -1112,8 +1168,9 @@ function agentModal(a) {
   const isNew = !a.id;
   const ov = modal(`<h3>${isNew ? "Agregar persona" : "Editar " + esc(a.name)}</h3>
     <div class="field"><label>Nombre (lo ve el cliente)</label><input class="in" id="am_n" value="${esc(a.name || "")}" maxlength="60" placeholder="Ej: Byron"></div>
-    <div class="field"><label>Usuario para entrar</label><input class="in" id="am_u" value="${esc(a.username || "")}" maxlength="40" autocapitalize="none" placeholder="Ej: byron"></div>
-    <div class="field"><label>${isNew ? "Contraseña" : "Nueva contraseña (déjala vacía para no cambiarla)"}</label><input class="in" id="am_p" type="text" autocomplete="off" placeholder="Mínimo 6 caracteres"></div>
+    <div class="field" ${a.shopify ? 'style="display:none"' : ""}><label>Usuario para entrar</label><input class="in" id="am_u" value="${esc(a.username || "")}" maxlength="40" autocapitalize="none" placeholder="Ej: byron"></div>
+    <div class="field" ${a.shopify ? 'style="display:none"' : ""}><label>${isNew ? "Contraseña" : "Nueva contraseña (déjala vacía para no cambiarla)"}</label><input class="in" id="am_p" type="text" autocomplete="off" placeholder="Mínimo 6 caracteres"></div>
+    ${a.shopify ? `<p class="hint">Entra con su cuenta de Shopify${a.email ? " (" + esc(a.email) + ")" : ""}.</p>` : ""}
     <div class="field"><label>Rol</label><div class="seg" id="am_r">${[["agent", "Agente"], ["admin", "Administrador"]].map(([k, l]) => `<button type="button" data-k="${k}" class="${(a.role || "agent") === k ? "act" : ""}">${l}</button>`).join("")}</div>
       <div class="hint">El administrador puede cambiar ajustes, el horario y el equipo.</div></div>
     ${isNew ? "" : `<div class="rowline"><div class="grow"><b>Cuenta activa</b><span>Si la desactivas, no puede entrar.</span></div><label class="tog"><input type="checkbox" id="am_a" ${a.active ? "checked" : ""}><span class="sw"></span></label></div>`}
@@ -1131,18 +1188,18 @@ function agentModal(a) {
   $("#am_n", ov).focus();
 }
 function myAccount() {
-  const ov = modal(`<h3>${esc(S.me.name)}</h3><p class="hint" style="margin-top:-8px">@${esc(S.me.username)} · ${S.me.role === "admin" ? "Administrador" : "Agente"}</p>
+  const ov = modal(`<h3>${esc(S.me.name)}</h3><p class="hint" style="margin-top:-8px">${S.me.shopify ? "Cuenta de Shopify" + (S.me.email ? " · " + esc(S.me.email) : "") : "@" + esc(S.me.username)} · ${S.me.role === "admin" ? "Administrador" : "Agente"}</p>
     <div class="rowline"><div class="grow"><b>Sonido de mensajes nuevos</b></div><label class="tog"><input type="checkbox" id="mm_snd" ${LS.get("shChatSound") === "0" ? "" : "checked"}><span class="sw"></span></label></div>
     <div class="rowline"><div class="grow"><b>Notificaciones de escritorio</b><span>${"Notification" in window ? (Notification.permission === "granted" ? "Activadas" : Notification.permission === "denied" ? "Bloqueadas en el navegador" : "Sin activar") : "No disponibles"}</span></div>${"Notification" in window && Notification.permission === "default" ? '<button class="btn sm ghost" id="mm_nt">Activar</button>' : ""}</div>
-    <h4 style="font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--mute);margin:16px 0 8px">Cambiar contraseña</h4>
+    ${S.me.shopify ? "" : `<h4 style="font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--mute);margin:16px 0 8px">Cambiar contraseña</h4>
     <div class="field"><input class="in" id="mm_c" type="password" placeholder="Contraseña actual" autocomplete="current-password"></div>
     <div class="field"><input class="in" id="mm_p" type="password" placeholder="Nueva contraseña (mín. 6)" autocomplete="new-password"></div>
-    <div class="msg-err" id="mm_e"></div>
-    <div class="acts"><button class="btn danger" id="mm_out" style="margin-right:auto">Cerrar sesión</button><button class="btn ghost" data-x>Cerrar</button><button class="btn" id="mm_s">Cambiar contraseña</button></div>`);
+    <div class="msg-err" id="mm_e"></div>`}
+    <div class="acts">${EMB() ? "" : '<button class="btn danger" id="mm_out" style="margin-right:auto">Cerrar sesión</button>'}<button class="btn ghost" data-x>Cerrar</button>${S.me.shopify ? "" : '<button class="btn" id="mm_s">Cambiar contraseña</button>'}</div>`);
   $("#mm_snd", ov).onchange = (e) => { LS.set("shChatSound", e.target.checked ? "1" : "0"); if (e.target.checked) ding(); };
   $("#mm_nt", ov)?.addEventListener("click", async () => { await Notification.requestPermission(); ov.remove(); myAccount(); $("#nb")?.remove(); });
-  $("#mm_out", ov).onclick = () => { ov.remove(); logout(); };
-  $("#mm_s", ov).onclick = async () => {
+  $("#mm_out", ov)?.addEventListener("click", () => { ov.remove(); logout(); });
+  if ($("#mm_s", ov)) $("#mm_s", ov).onclick = async () => {
     try { await api("my_password", { current: $("#mm_c", ov).value, password: $("#mm_p", ov).value }); ov.remove(); toast("Contraseña cambiada ✓"); }
     catch (e) { $("#mm_e", ov).textContent = e.message; }
   };
