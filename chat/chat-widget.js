@@ -252,7 +252,7 @@
     if (!conv) {
       body.innerHTML = '<div class="start">' +
         '<div class="row them"><div class="mav">SH</div><div class="b">' + rich(cfg.open ? cfg.welcome : cfg.offline_msg) + "</div></div>" +
-        (cfg.bot ? chipsHtml("chips") : "") +
+        (cfg.bot && cfg.topics ? chipsHtml("chips") : "") +
         '<form class="card" novalidate>' +
         "<h4>" + (cfg.open ? "Start a conversation" : "Leave us a message") + "</h4>" +
         "<p>" + (cfg.open ? "Our team is here to help with products, shipping and orders." : esc(cfg.next_text || "We'll reply by email as soon as we're back.")) + "</p>" +
@@ -296,7 +296,7 @@
       cw.innerHTML = '<div class="closed">This conversation was closed.<br><button type="button">Send another message</button></div>';
       cw.querySelector("button").addEventListener("click", function () { status = "open"; render(); var t = $(".cwrap textarea"); if (t) t.focus(); });
     } else if (!cw.querySelector(".comp")) {
-      cw.innerHTML = (cfg.bot ? chipsHtml("cchips") : "") + '<div class="comp"><textarea rows="1" maxlength="2000" placeholder="Type your message\u2026" aria-label="Message"></textarea><button type="button" aria-label="Send" disabled>' + ICON_SEND + '</button></div><div class="foot">Survivor Hand \u00b7 Live support</div>';
+      cw.innerHTML = (cfg.bot && cfg.topics ? chipsHtml("cchips") : "") + '<div class="comp"><textarea rows="1" maxlength="2000" placeholder="Type your message\u2026" aria-label="Message"></textarea><button type="button" aria-label="Send" disabled>' + ICON_SEND + '</button></div><div class="foot">Survivor Hand \u00b7 Live support</div>';
       var ta = cw.querySelector("textarea"), bt = cw.querySelector("button");
       var grow = function () { ta.style.height = "auto"; ta.style.height = Math.min(120, ta.scrollHeight + 2) + "px"; bt.disabled = !ta.value.trim() || sending; };
       ta.addEventListener("input", function () { grow(); if (rt && Date.now() - lastTypingSent > 2500 && ta.value.trim()) { lastTypingSent = Date.now(); rt.say("typing", { who: "visitor", text: ta.value.slice(0, 200) }); } });

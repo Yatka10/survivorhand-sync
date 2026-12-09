@@ -845,7 +845,7 @@ function msgsHtml() {
     let inner = rich(m.body);
     if (S.es && m.body_es) inner = out ? `${rich(m.body_es)}<div class="orig"><i>Sent in English</i>${rich(m.body)}</div>` : `${rich(m.body_es)}<div class="orig"><i>Original</i>${rich(m.body)}</div>`;
     h += `<div class="m ${out ? "out" : "vis"}${bot ? " bot" : ""}" data-mid="${m.id}"><div class="av ${last ? "" : "h"}" style="background:${avBg}">${esc(avTx)}</div><div class="bub">${inner}</div></div>`;
-    if (last) h += `<div class="mt ${out ? "out" : ""}">${bot ? "Auto-assistant · " : out ? esc(m.agent_name || "") + " · " : ""}${tm(m.created_at)}</div>`;
+    if (last) h += `<div class="mt ${out ? "out" : ""}">${bot ? "Automatic reply · " : out ? esc(m.agent_name || "") + " · " : ""}${tm(m.created_at)}</div>`;
   });
   if (!S.msgs.length) h = '<div class="sysm">No messages</div>';
   return h;
@@ -1098,13 +1098,11 @@ function renderSettings() {
         </div>
       </div>
 
-      <div class="card"><h3>${ci(I.spark)}Auto-assistant</h3><p class="d">Answers common questions while someone on the team replies, welcomes customers, lets them know when you're closed and asks for their email so you can follow up. It stops as soon as a team member replies.</p>
-        <div class="rowline"><div class="grow"><b>Assistant enabled</b><span>Customers see topic buttons (Shipping, Track my order, Returns, Talk to a person).</span></div>
+      <div class="card"><h3>${ci(I.spark)}Automatic reply</h3><p class="d">When a customer writes, they get one automatic reply. After that, only your team answers.</p>
+        <div class="rowline"><div class="grow"><b>Automatic reply enabled</b><span>Sent once per conversation, only if nobody on the team has replied yet.</span></div>
           <label class="tog"><input type="checkbox" id="s_bot" ${c.bot_enabled ? "checked" : ""}><span class="sw"></span></label></div>
-        <div class="field" style="margin-top:10px"><label>Assistant name (customers see it)</label><input class="in" id="s_botn" maxlength="40" value="${esc(c.bot_name || "Survivor Hand Assistant")}"></div>
-        <h4 style="margin:18px 0 4px;font-size:14px">FAQ answers</h4>
-        <p class="hint" style="margin-top:0">When a customer's message contains one of the keywords, the assistant sends that answer.</p>
-        <div id="s_faq"></div><button class="btn ghost sm" id="s_faqadd" style="margin-top:10px">+ Add question</button>
+        <div class="note">${I.msg}<div><b>During business hours:</b> “Thanks for your message! A team member will reply here in a few moments.”<br><br><b>After hours:</b> “Thanks for your message! We're closed right now. We'll be back tomorrow at 8:00 AM ET. We'll answer you here then.” <span style="opacity:.75">(the day and time update automatically)</span></div></div>
+        <div class="field" style="margin-top:14px"><label>Sender name (customers see it)</label><input class="in" id="s_botn" maxlength="40" value="${esc(c.bot_name || "Survivor Hand Assistant")}"></div>
       </div>
 
       <div class="card"><h3>${ci(I.bolt)}Quick replies</h3><p class="d">Saved answers for the team. In a chat, type <span class="kbd">/</span> to open them.</p>
@@ -1150,25 +1148,13 @@ function renderSettings() {
       $$("#s_qr [data-del]").forEach((b) => b.onclick = () => { c.quick_replies.splice(+b.dataset.del, 1); drawQR(); });
     };
     drawQR();
-    c.faq = Array.isArray(c.faq) ? c.faq : [];
-    const drawFaq = () => {
-      $("#s_faq").innerHTML = c.faq.map((f, i) => `<div class="faqrow">
-        <div class="top2"><input class="in" data-fi="${i}" data-fk="t" value="${esc(f.t)}" placeholder="Topic (e.g. Shipping)" maxlength="60"><button class="ibtn" data-fdel="${i}" title="Remove">${I.trash}</button></div>
-        <div class="field" style="margin:8px 0 0"><label>Keywords (comma separated)</label><input class="in" data-fi="${i}" data-fk="k" value="${esc(f.k)}" placeholder="shipping, delivery, how long" maxlength="400"></div>
-        <div class="field" style="margin:8px 0 0"><label>Answer</label><textarea class="in" data-fi="${i}" data-fk="en" rows="3" maxlength="1500">${esc(f.en)}</textarea></div>
-      </div>`).join("") || '<p class="hint">No FAQ answers yet.</p>';
-      $$("#s_faq [data-fk]").forEach((e) => e.oninput = () => { c.faq[+e.dataset.fi][e.dataset.fk] = e.value; });
-      $$("#s_faq [data-fdel]").forEach((b) => b.onclick = () => { c.faq.splice(+b.dataset.fdel, 1); drawFaq(); });
-    };
-    drawFaq();
-    $("#s_faqadd").onclick = () => { c.faq.push({ t: "", k: "", en: "" }); drawFaq(); $$("#s_faq [data-fk=t]").pop().focus(); };
     $("#s_qradd").onclick = () => { c.quick_replies.push({ t: "", m: "" }); drawQR(); $$("#s_qr [data-k=t]").pop().focus(); };
     $("#s_save").onclick = async () => {
       const b = $("#s_save"); b.disabled = true;
       const nc = { ...c, enabled: $("#s_en").checked, start_time: $("#s_st").value, end_time: $("#s_et").value,
         title: $("#s_title").value, welcome: $("#s_wel").value, offline_msg: $("#s_off").value, color: $("#s_colt").value, accent: $("#s_acct").value,
         quick_replies: c.quick_replies.filter((q) => q.t.trim() && q.m.trim()),
-        bot_enabled: $("#s_bot").checked, bot_name: $("#s_botn").value, faq: c.faq.filter((f) => (f.t || "").trim() && (f.k || "").trim() && (f.en || "").trim()).map(({ id, t, k, en }) => ({ id, t, k, en })) };
+        bot_enabled: $("#s_bot").checked, bot_name: $("#s_botn").value, faq: Array.isArray(c.faq) ? c.faq : [] };
       try {
         await api("save_config", { config: nc });
         const me = await api("me"); S.config = me.config; S.schedule = me.schedule;
