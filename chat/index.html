@@ -1103,7 +1103,7 @@ function renderSettings() {
         <div class="field" style="margin-top:14px"><label>Sender name (customers see it)</label><input class="in" id="s_botn" maxlength="40" value="${esc(c.bot_name || "Survivor Hand Assistant")}"></div>
       </div>
 
-      <div class="card"><h3>${ci(I.mail)}Email notifications</h3><p class="d">When your team replies and the customer doesn't read it within 2 minutes, they get an email with your reply and a <b>View message</b> button that opens their Messages page. One email per batch of replies.</p>
+      <div class="card"><h3>${ci(I.mail)}Email notifications</h3><p class="d">When your team replies and the customer doesn't read it within 1 hour, they get an email with your reply and a <b>View message</b> button that opens their Messages page. One email per batch of replies.</p>
         <div class="rowline"><div class="grow"><b>Send reply emails to customers</b><span>${c.smtp_pass_set ? "App password saved." : "Add the Google account and its app password below."}</span></div>
           <label class="tog"><input type="checkbox" id="e_on" ${c.email_enabled ? "checked" : ""}><span class="sw"></span></label></div>
         <div class="grid2" style="margin-top:10px">
