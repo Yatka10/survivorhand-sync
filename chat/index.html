@@ -214,6 +214,9 @@
   .asm form input:focus { border-color:var(--acc); }
   .asm form button { height:36px; border:0; border-radius:10px; background:var(--g); color:#fff; font-weight:700; padding:0 12px; cursor:pointer; }
   .asm p { margin:6px 6px 2px; font-size:11.5px; color:var(--mute); line-height:1.4; }
+  /* Inside Shopify admin the panel always fits the frame: no page scroll (each column scrolls on its own) */
+  html.emb, html.emb body { height:100%; overflow:hidden; overscroll-behavior:none; }
+  html.emb #root { position:fixed; inset:0; height:auto; }
   /* Inside Shopify admin: leave room for the floating Sidekick bar at the bottom */
   @media (min-width: 761px) {
     html.emb .composer { padding-bottom:70px; }
