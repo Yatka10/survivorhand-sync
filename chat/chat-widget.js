@@ -441,7 +441,29 @@
         if (!b) { b = document.createElement("span"); b.className = "sh-msg-count"; b.style.cssText = "display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:#ff931e;color:#fff;font-size:11px;font-weight:800;line-height:1;vertical-align:middle"; a.appendChild(b); }
         b.textContent = n > 9 ? "9+" : String(n);
       });
+      if (n) replyToast(r.convs || [], n);
     }).catch(function () {});
+  }
+  // aviso en la tienda: "You have a new reply" (una vez por respuesta nueva; se puede cerrar)
+  function replyToast(convs, n) {
+    if (/\/apps\/ofertas\/messages/.test(location.pathname) || document.getElementById("sh-reply-toast")) return;
+    var last = convs.filter(function (c) { return c.unread; }).map(function (c) { return c.last_msg_at; }).sort().pop() || "";
+    if (!last || ls("shReplyToast") === last) return;
+    var c = (cfg && cfg.color) || "#172e43", a = (cfg && cfg.accent) || "#ff931e", left = cfg && cfg.position === "left";
+    var t = document.createElement("div");
+    t.id = "sh-reply-toast";
+    t.setAttribute("role", "status");
+    t.style.cssText = "position:fixed;z-index:2147483000;bottom:136px;" + (left ? "left:20px;" : "right:20px;") + "width:320px;max-width:calc(100vw - 32px);background:#fff;border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.2);padding:16px 16px 14px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1f2937;border-top:4px solid " + a + ";opacity:0;transform:translateY(10px);transition:opacity .25s,transform .25s";
+    t.innerHTML = '<button type="button" aria-label="Close" style="position:absolute;top:8px;' + (left ? "right" : "right") + ':8px;width:28px;height:28px;border:0;background:transparent;color:#9ca3af;font-size:20px;line-height:1;cursor:pointer">&times;</button>' +
+      '<div style="font-weight:700;font-size:15px;color:' + c + ';padding-right:24px">You have ' + (n > 1 ? n + " new replies" : "a new reply") + ' from Survivor Hand</div>' +
+      '<div style="font-size:13.5px;color:#6b7280;margin:4px 0 12px">Our team answered your message.</div>' +
+      '<a href="' + MSG_URL + '" style="display:inline-block;background:' + a + ';color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:9px 18px;border-radius:999px">View message</a>';
+    document.body.appendChild(t);
+    requestAnimationFrame(function () { t.style.opacity = "1"; t.style.transform = "none"; });
+    var close = function () { ls("shReplyToast", last); t.style.opacity = "0"; setTimeout(function () { t.remove(); }, 250); };
+    t.querySelector("button").addEventListener("click", close);
+    t.querySelector("a").addEventListener("click", function () { ls("shReplyToast", last); });
+    if (window.innerWidth < 600) { t.style.bottom = "124px"; t.style.left = "16px"; t.style.right = "16px"; t.style.width = "auto"; }
   }
   window.addEventListener("shchat-messages-read", function () { setTimeout(msgBadges, 500); });
 

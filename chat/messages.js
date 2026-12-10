@@ -14,7 +14,14 @@
 
   function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function vt() { var v = ls("shChatVt"); return v && /^[a-f0-9]{32,64}$/.test(v) ? v : ""; }
-  function auth(o) { o = o || {}; if (ME) o.cust = ME; var v = vt(); if (v) o.vt = v; return o; }
+  // secure link from the reply email (?c=<conversation>&t=<token>): access to that conversation only
+  var LINK = null;
+  try {
+    var qs = new URLSearchParams(location.search);
+    if (/^[0-9a-f-]{36}$/.test(qs.get("c") || "") && /^[a-f0-9]{32}$/.test(qs.get("t") || "")) { LINK = { c: qs.get("c"), t: qs.get("t") }; sessionStorage.setItem("shmLink", JSON.stringify(LINK)); }
+    else LINK = JSON.parse(sessionStorage.getItem("shmLink") || "null");
+  } catch (e) {}
+  function auth(o) { o = o || {}; if (ME) o.cust = ME; var v = vt(); if (v) o.vt = v; if (LINK) { o.lc = LINK.c; o.lt = LINK.t; } return o; }
   function post(body) {
     return fetch(FN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok || j.error) throw new Error(j.error || "Something went wrong. Please try again."); return j; }); });
@@ -116,13 +123,13 @@
   try { document.title = "Messages \u2013 Survivor Hand"; } catch (e) {}
 
   function loadList(keepSel) {
-    if (!ME && !vt()) return renderEmpty();
+    if (!ME && !vt() && !LINK) return renderEmpty();
     return post(auth({ action: "m_list" })).then(function (r) {
       S.convs = r.convs || [];
       if (!S.convs.length) return renderEmpty();
       if (!document.getElementById("shm-box")) renderShell();
       renderList();
-      var want = keepSel && S.sel ? S.sel : (location.hash.match(/^#c=([0-9a-f-]{36})/) || [])[1];
+      var want = keepSel && S.sel ? S.sel : ((location.hash.match(/^#c=([0-9a-f-]{36})/) || [])[1] || (LINK && LINK.c));
       if (!S.sel) {
         var first = want && S.convs.some(function (c) { return c.id === want; }) ? want : (window.innerWidth > 820 ? S.convs[0].id : null);
         if (first) openConv(first);

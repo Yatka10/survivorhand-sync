@@ -1103,6 +1103,23 @@ function renderSettings() {
         <div class="field" style="margin-top:14px"><label>Sender name (customers see it)</label><input class="in" id="s_botn" maxlength="40" value="${esc(c.bot_name || "Survivor Hand Assistant")}"></div>
       </div>
 
+      <div class="card"><h3>${ci(I.mail)}Email notifications</h3><p class="d">When your team replies and the customer doesn't read it within 2 minutes, they get an email with your reply and a <b>View message</b> button that opens their Messages page. One email per batch of replies.</p>
+        <div class="rowline"><div class="grow"><b>Send reply emails to customers</b><span>${c.smtp_pass_set ? "App password saved." : "Add the Google account and its app password below."}</span></div>
+          <label class="tog"><input type="checkbox" id="e_on" ${c.email_enabled ? "checked" : ""}><span class="sw"></span></label></div>
+        <div class="grid2" style="margin-top:10px">
+          <div class="field"><label>Google Workspace account (sign-in)</label><input class="in" id="e_user" value="${esc(c.smtp_user || "")}" placeholder="ana@survivorhand.com" autocomplete="off"></div>
+          <div class="field"><label>App password</label><input class="in" id="e_pass" type="password" autocomplete="new-password" placeholder="${c.smtp_pass_set ? "Saved — leave empty to keep it" : "16 letters from Google"}"></div>
+          <div class="field"><label>Send from</label><input class="in" id="e_from" value="${esc(c.email_from || "support@survivorhand.com")}" placeholder="support@survivorhand.com"></div>
+          <div class="field"><label>Sender name</label><input class="in" id="e_name" value="${esc(c.email_from_name || "Survivor Hand Support")}" maxlength="60"></div>
+        </div>
+        <p class="hint" style="margin-top:0">"Send from" must be that account or one of its aliases in Google Workspace. Customers who reply to the email reach that inbox.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+          <button class="btn sm" id="e_save">Save email settings</button>
+          <input class="in" id="e_to" style="max-width:240px;height:32px;font-size:13px" placeholder="Send test to…" value="${esc(S.me.email || "")}">
+          <button class="btn sm ghost" id="e_test">Send test email</button>
+        </div>
+      </div>
+
       <div class="card"><h3>${ci(I.bolt)}Quick replies</h3><p class="d">Saved answers for the team. In a chat, type <span class="kbd">/</span> to open them.</p>
         <div id="s_qr"></div><button class="btn ghost sm" id="s_qradd" style="margin-top:10px">+ Add reply</button>
       </div>
@@ -1159,6 +1176,22 @@ function renderSettings() {
         toast("Settings saved ✓"); renderStatus(); renderSettings();
       } catch (e) { toast(e.message, true); }
       b.disabled = false;
+    };
+    const eVals = () => ({ enabled: $("#e_on").checked, smtp_user: $("#e_user").value, smtp_pass: $("#e_pass").value, email_from: $("#e_from").value, email_from_name: $("#e_name").value });
+    $("#e_save").onclick = async () => {
+      const b = $("#e_save"); b.disabled = true;
+      try { await api("email_save", eVals()); const me = await api("me"); S.config = me.config; toast("Email settings saved ✓"); renderSettings(); }
+      catch (e) { toast(e.message, true); }
+      b.disabled = false;
+    };
+    $("#e_test").onclick = async () => {
+      const b = $("#e_test"); b.disabled = true; b.textContent = "Sending…";
+      try {
+        if ($("#e_pass").value || $("#e_user").value !== (c.smtp_user || "")) await api("email_save", { ...eVals(), enabled: $("#e_on").checked });
+        const r = await api("email_test", { to: $("#e_to").value });
+        toast("Test email sent to " + r.to + " ✓");
+      } catch (e) { toast(e.message, true); }
+      b.disabled = false; b.textContent = "Send test email";
     };
     widgetBox();
   };
