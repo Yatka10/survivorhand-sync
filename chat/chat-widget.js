@@ -162,6 +162,7 @@
       ".comp button:disabled{opacity:.4;cursor:default}",
       ".comp button:not(:disabled):hover{transform:scale(1.06)}",
       ".foot{text-align:center;font-size:10.5px;color:#b0b5bd;padding:0 0 8px;background:#fff;flex-shrink:0}",
+      ".foot .mlink{color:" + c + ";font-weight:700;font-size:11.5px;text-decoration:underline}",
       ".closed{background:#fff;border-top:1px solid #f0f0f0;padding:12px;text-align:center;font-size:13px;color:#6b7280;flex-shrink:0}",
       ".closed button{margin-top:8px;border:0;background:" + a + ";color:" + c + ";border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:13px}",
       "@media (max-width:520px){",
@@ -296,7 +297,7 @@
       cw.innerHTML = '<div class="closed">This conversation was closed.<br><button type="button">Send another message</button></div>';
       cw.querySelector("button").addEventListener("click", function () { status = "open"; render(); var t = $(".cwrap textarea"); if (t) t.focus(); });
     } else if (!cw.querySelector(".comp")) {
-      cw.innerHTML = (cfg.bot && cfg.topics ? chipsHtml("cchips") : "") + '<div class="comp"><textarea rows="1" maxlength="2000" placeholder="Type your message\u2026" aria-label="Message"></textarea><button type="button" aria-label="Send" disabled>' + ICON_SEND + '</button></div><div class="foot">Survivor Hand \u00b7 Live support</div>';
+      cw.innerHTML = (cfg.bot && cfg.topics ? chipsHtml("cchips") : "") + '<div class="comp"><textarea rows="1" maxlength="2000" placeholder="Type your message\u2026" aria-label="Message"></textarea><button type="button" aria-label="Send" disabled>' + ICON_SEND + '</button></div><div class="foot">Survivor Hand \u00b7 <a class="mlink" href="' + MSG_URL + '">View all your messages</a></div>';
       var ta = cw.querySelector("textarea"), bt = cw.querySelector("button");
       var grow = function () { ta.style.height = "auto"; ta.style.height = Math.min(120, ta.scrollHeight + 2) + "px"; bt.disabled = !ta.value.trim() || sending; };
       ta.addEventListener("input", function () { grow(); if (rt && Date.now() - lastTypingSent > 2500 && ta.value.trim()) { lastTypingSent = Date.now(); rt.say("typing", { who: "visitor", text: ta.value.slice(0, 200) }); } });
@@ -426,6 +427,24 @@
     return Promise.race([f, t]);
   }
 
+  // ---------- "Messages" del cliente: enlace y punto de no le\u00eddos en el men\u00fa de la cuenta ----------
+  var MSG_URL = ((window.Shopify && Shopify.routes && Shopify.routes.root) || "/") + "apps/ofertas/messages";
+  function msgBadges() {
+    var v = ls("shChatVt");
+    if (!me && !(v && /^[a-f0-9]{32,64}$/.test(v))) return;
+    var body = { action: "m_list" }; if (me) body.cust = me; if (v) body.vt = v;
+    post(body).then(function (r) {
+      var n = r.unread || 0;
+      Array.prototype.forEach.call(document.querySelectorAll('a[href*="apps/ofertas/messages"]'), function (a) {
+        var b = a.querySelector(".sh-msg-count");
+        if (!n) { if (b) b.remove(); return; }
+        if (!b) { b = document.createElement("span"); b.className = "sh-msg-count"; b.style.cssText = "display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:#ff931e;color:#fff;font-size:11px;font-weight:800;line-height:1;vertical-align:middle"; a.appendChild(b); }
+        b.textContent = n > 9 ? "9+" : String(n);
+      });
+    }).catch(function () {});
+  }
+  window.addEventListener("shchat-messages-read", function () { setTimeout(msgBadges, 500); });
+
   // ---------- arranque ----------
   function boot() {
     var cached = null;
@@ -448,7 +467,8 @@
           unread = r.unread || 0; badge(); render(); connect(); schedulePoll();
         }).catch(function () {});
       };
-      if (document.body) after(); else document.addEventListener("DOMContentLoaded", after);
+      var after2 = function () { after(); msgBadges(); };
+      if (document.body) after2(); else document.addEventListener("DOMContentLoaded", after2);
     }).catch(function () {});
   }
   // API m\u00ednima para abrir el chat desde un bot\u00f3n del tema: <a href="#chat" onclick="SurvivorhandChat.open()">
