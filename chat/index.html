@@ -196,6 +196,30 @@
   .qr button { display:block; width:100%; text-align:left; border:0; background:transparent; padding:9px 11px; border-radius:10px; cursor:pointer; }
   .qr button:hover, .qr button.f { background:var(--soft); }
   .qr b { display:block; font-size:13px; } .qr span { display:block; font-size:12.5px; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .asb { border-color:#ffd9ad; background:var(--accl); color:#9a4a00; }
+  .asb:hover { border-color:var(--acc); color:#7a3a00; }
+  .asb b { font-weight:800; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .asm { position:absolute; bottom:calc(100% + 8px); left:0; width:min(300px,calc(100vw - 32px)); background:#fff; border-radius:14px; box-shadow:0 16px 40px rgba(0,0,0,.18); border:1px solid var(--line); padding:8px; z-index:21; }
+  .asm h4 { margin:2px 6px 6px; font-size:11.5px; letter-spacing:.4px; text-transform:uppercase; color:var(--mute); }
+  .asm .ln { display:flex; align-items:center; gap:4px; border-radius:10px; }
+  .asm .ln:hover { background:var(--soft); }
+  .asm .pick { flex:1; text-align:left; border:0; background:transparent; padding:9px 10px; border-radius:10px; cursor:pointer; font-weight:600; font-size:13.5px; display:flex; align-items:center; gap:8px; min-width:0; }
+  .asm .pick span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .asm .pick i { width:16px; color:var(--acc); font-style:normal; font-weight:800; flex-shrink:0; }
+  .asm .pick small { color:var(--mute); font-weight:500; font-size:11.5px; flex-shrink:0; }
+  .asm .rm { border:0; background:transparent; width:30px; height:30px; border-radius:8px; cursor:pointer; color:var(--mute); flex-shrink:0; }
+  .asm .rm:hover { background:var(--red-l); color:var(--red); }
+  .asm form { display:flex; gap:6px; margin-top:6px; padding-top:8px; border-top:1px solid var(--line); }
+  .asm form input { flex:1; min-width:0; height:36px; border:1.5px solid var(--line); border-radius:10px; padding:0 10px; font-size:14px; outline:none; }
+  .asm form input:focus { border-color:var(--acc); }
+  .asm form button { height:36px; border:0; border-radius:10px; background:var(--g); color:#fff; font-weight:700; padding:0 12px; cursor:pointer; }
+  .asm p { margin:6px 6px 2px; font-size:11.5px; color:var(--mute); line-height:1.4; }
+  /* Inside Shopify admin: leave room for the floating Sidekick bar at the bottom */
+  @media (min-width: 761px) {
+    html.emb .composer { padding-bottom:70px; }
+    html.emb .page { padding-bottom:90px; }
+    html.emb .toast { bottom:84px; }
+  }
   .closedbar { background:var(--amber-l); color:#92400e; font-size:13px; padding:9px 14px; display:flex; align-items:center; gap:10px; justify-content:space-between; flex-shrink:0; }
   .welcome { flex:1; display:grid; place-items:center; text-align:center; color:var(--ink2); padding:30px; overflow:auto; }
   .welcome .big { width:84px; height:84px; border-radius:26px; background:linear-gradient(135deg,#fff3e3,#ffd9a8); display:grid; place-items:center; margin:0 auto 18px; color:var(--g); box-shadow:0 10px 28px rgba(255,147,30,.25); }
@@ -494,6 +518,7 @@ function setEs(on) {
 // ---------------- sign in ----------------
 // Inside Shopify admin each person signs in automatically with their own Shopify account.
 const EMB = () => window.top !== window.self && !!window.shopify && typeof window.shopify.idToken === "function";
+if (window.top !== window.self) document.documentElement.classList.add("emb");
 const SPIN = '<div class="login"><div class="spin" style="border-color:#ff931e33;border-top-color:#ff931e;width:28px;height:28px"></div></div>';
 const SECRET_URL = "https://dev.shopify.com/dashboard/12664899/apps/458097098753/settings";
 async function shopifyEnter() {
@@ -756,7 +781,7 @@ function updateStats() {
 function renderChat(loading, fresh) {
   const box = $("#chat");
   if (!S.sel) {
-    box.innerHTML = `<div class="welcome"><div><div class="big">${I.logo}</div><h3>Hi, ${esc(S.me.name.split(" ")[0])} 👋</h3><p>Pick a conversation from the list to reply.${S.es ? " Customer messages are shown in Spanish and your replies are sent in English." : ""}</p>
+    box.innerHTML = `<div class="welcome"><div><div class="big">${I.logo}</div><h3>Hi, ${esc(curAs().split(" ")[0])} 👋</h3><p>Pick a conversation from the list to reply.${S.es ? " Customer messages are shown in Spanish and your replies are sent in English." : ""}</p>
       <div class="stats"><div class="stat" id="st_wb" data-f="unanswered"><b id="st_w">0</b><span>Waiting</span></div><div class="stat" data-f="open"><b id="st_o">0</b><span>Open</span></div><div class="stat" data-f="closed"><b id="st_c">0</b><span>Resolved</span></div></div></div></div>`;
     $$(".stat", box).forEach((s) => s.onclick = () => setFilter(s.dataset.f));
     updateStats();
@@ -770,7 +795,7 @@ function renderChat(loading, fresh) {
   }
   const keep = fresh ? "" : ($("#ta")?.value ?? "");
   const scrolledUp = (() => { const m = $("#msgs"); return m && m.scrollHeight - m.scrollTop - m.clientHeight > 120; })();
-  const ph = () => S.translate ? "Write in Spanish… (sent in English)" : "Type your reply…";
+  const ph = () => (S.translate ? "Write in Spanish… (sent in English)" : "Type your reply…") + (window.innerWidth > 760 ? "  ·  Enter to send, / for quick replies" : "");
   box.innerHTML = `
     <div class="chead">
       <button class="ibtn back" id="bk" title="Back">${I.back}</button>
@@ -787,6 +812,7 @@ function renderChat(loading, fresh) {
     <div class="msgs" id="msgs">${msgsHtml()}<div class="peek" id="peek"><span class="dots"><i></i><i></i><i></i></span><em id="peekt"></em></div></div>
     <div class="composer">
       <div class="ctools" style="position:relative">
+        <button class="chip asb" id="asb" title="Choose the name the customer sees">${I.user.replace(/width="20" height="20"/, 'width="14" height="14"')}<span class="hide-sm">Replying as</span><b id="asn">${esc(curAs())}</b>▾</button>
         <button class="chip" id="qrb">${I.bolt} Quick replies</button>
         ${S.es ? `<label class="tog" title="Write in Spanish; the customer receives it in English">${I.translate}<span>Write in Spanish</span><input type="checkbox" id="trc" ${S.translate ? "checked" : ""}><span class="sw"></span></label>` : ""}
       </div>
@@ -800,7 +826,7 @@ function renderChat(loading, fresh) {
   let lastTyping = 0, pvT;
   ta.addEventListener("input", () => {
     grow();
-    if (Date.now() - lastTyping > 2500 && ta.value.trim()) { lastTyping = Date.now(); S.rtConv?.say("typing", { who: "agent", name: S.me.name.split(" ")[0] }); }
+    if (Date.now() - lastTyping > 2500 && ta.value.trim()) { lastTyping = Date.now(); S.rtConv?.say("typing", { who: "agent", name: curAs().split(" ")[0] }); }
     clearTimeout(pvT); pvT = setTimeout(updatePreview, 550);
     if (ta.value === "/") openQR();
   });
@@ -815,7 +841,8 @@ function renderChat(loading, fresh) {
   $("#asg").onchange = async (e) => { try { await api("assign", { id: c.id, agent_id: e.target.value || null }); toast("Assignment saved"); loadList(); } catch (er) { toast(er.message, true); } };
   $("#inf").onclick = () => { const a = $("#app"); if (window.innerWidth > 1280) { a.classList.toggle("noinfo"); LS.set("shChatInfo", a.classList.contains("noinfo") ? "0" : "1"); } else a.classList.toggle("showinfo"); };
   $("#trc")?.addEventListener("change", (e) => { S.translate = e.target.checked; ta.placeholder = ph(); updatePreview(); });
-  $("#qrb").onclick = (e) => { e.stopPropagation(); $(".qr") ? closeQR() : openQR(); };
+  $("#qrb").onclick = (e) => { e.stopPropagation(); closeAs(); $(".qr") ? closeQR() : openQR(); };
+  $("#asb").onclick = (e) => { e.stopPropagation(); closeQR(); $(".asm") ? closeAs() : openAs(); };
   if (window.innerWidth > 1280 && LS.get("shChatInfo") !== "0") $("#app").classList.remove("noinfo");
   const m = $("#msgs");
   if (!scrolledUp || fresh) m.scrollTop = m.scrollHeight;
@@ -824,7 +851,10 @@ function renderChat(loading, fresh) {
 }
 function closeConvMobile() {
   $("#app").classList.remove("in-chat", "showinfo");
+  // sin conversación abierta no queda el panel del cliente a la vista
+  $("#app").classList.add("noinfo");
   S.sel = null; S.conv = null; S.rtConv?.close(); S.rtConv = null;
+  renderInfo();
   history.replaceState(null, "", location.pathname + location.search);
   $$(".item").forEach((e) => e.classList.remove("sel"));
   renderChat();
@@ -897,11 +927,11 @@ async function sendMsg() {
     else { try { body_en = (await api("translate", { text, to: "en" })).text; } catch (e) {} if (!body_en) body_en = (await browserTranslate(text, "en", "es"))?.text || null; }
     if (!body_en) { toast("Couldn't translate. Turn off “Write in Spanish” or try again.", true); sending = false; $("#snd").disabled = false; return; }
   }
-  const tmp = { id: "tmp" + Date.now(), sender: "agent", agent_id: S.me.id, agent_name: S.me.name, body: body_en || text, body_es: body_en ? text : null, created_at: new Date().toISOString() };
+  const tmp = { id: "tmp" + Date.now(), sender: "agent", agent_id: S.me.id, agent_name: curAs(), body: body_en || text, body_es: body_en ? text : null, created_at: new Date().toISOString() };
   S.msgs.push(tmp); ta.value = ""; ta.style.height = "auto"; S.preview = ""; S.previewFor = ""; $("#pv").classList.remove("on");
   rerenderMsgs(true);
   try {
-    const r = await api("send", { id: S.sel, text, translate: S.translate, body_en });
+    const r = await api("send", { id: S.sel, text, translate: S.translate, body_en, as_name: curAs() });
     const i = S.msgs.indexOf(tmp);
     if (i >= 0 && !S.msgs.some((x) => x.id === r.message.id)) S.msgs[i] = r.message; else if (i >= 0) S.msgs.splice(i, 1);
     rerenderMsgs(true);
@@ -923,6 +953,53 @@ async function setStatus(a) {
     renderChat(); loadList();
   } catch (e) { toast(e.message, true); }
 }
+
+// "Replying as": each person picks the name customers see (saved on this device)
+function asNames() {
+  const l = [...(S.config.reply_names || [])];
+  if (!l.includes(S.me.name)) l.unshift(S.me.name);
+  return l;
+}
+function curAs() {
+  const v = LS.get("shChatAs");
+  return v && v.trim() ? v.trim() : S.me.name;
+}
+function setAs(n) {
+  LS.set("shChatAs", n === S.me.name ? null : n);
+  const b = $("#asn"); if (b) b.textContent = curAs();
+}
+async function saveNames(list) {
+  try { const r = await api("names_save", { names: list }); S.config.reply_names = r.names; } catch (e) { toast(e.message, true); }
+}
+function openAs() {
+  closeAs();
+  const cur = curAs();
+  const d = document.createElement("div");
+  d.className = "asm";
+  d.addEventListener("click", (e) => e.stopPropagation());
+  const draw = () => {
+    d.innerHTML = `<h4>Reply as</h4>${asNames().map((n) => `<div class="ln"><button class="pick" data-n="${esc(n)}"><i>${n === curAs() ? "✓" : ""}</i><span>${esc(n)}</span>${n === S.me.name ? "<small>account</small>" : ""}</button>${n === S.me.name ? "" : `<button class="rm" data-r="${esc(n)}" title="Remove">✕</button>`}</div>`).join("")}
+      <form id="asf"><input id="asi" maxlength="40" placeholder="Add a name (e.g. Laura)" autocomplete="off"><button type="submit">Add</button></form>
+      <p>Customers see this name on your replies. It's saved on this computer.</p>`;
+    $$(".pick", d).forEach((b) => b.onclick = () => { setAs(b.dataset.n); closeAs(); toast("Replying as " + b.dataset.n); $("#ta")?.focus(); });
+    $$(".rm", d).forEach((b) => b.onclick = async () => {
+      const n = b.dataset.r;
+      if (curAs() === n) setAs(S.me.name);
+      await saveNames((S.config.reply_names || []).filter((x) => x !== n)); draw();
+    });
+    $("#asf", d).onsubmit = async (e) => {
+      e.preventDefault();
+      const n = $("#asi", d).value.replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
+      if (!n) return;
+      if (!asNames().includes(n)) await saveNames([...(S.config.reply_names || []), n]);
+      setAs(n); closeAs(); toast("Replying as " + n); $("#ta")?.focus();
+    };
+  };
+  draw();
+  $(".ctools").appendChild(d);
+  setTimeout(() => document.addEventListener("click", closeAs, { once: true }), 0);
+}
+function closeAs() { $(".asm")?.remove(); }
 
 // quick replies
 let qrIdx = 0;

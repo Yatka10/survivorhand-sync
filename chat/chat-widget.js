@@ -435,7 +435,10 @@
     var body = { action: "m_list" }; if (me) body.cust = me; if (v) body.vt = v;
     post(body).then(function (r) {
       var n = r.unread || 0;
+      var hc = document.querySelector(".sh-hmsg-count");
+      if (hc) { hc.textContent = n > 9 ? "9+" : String(n); hc.style.display = n ? "" : "none"; }
       Array.prototype.forEach.call(document.querySelectorAll('a[href*="apps/ofertas/messages"]'), function (a) {
+        if (a.hasAttribute("data-sh-hmsg")) return;
         var b = a.querySelector(".sh-msg-count");
         if (!n) { if (b) b.remove(); return; }
         if (!b) { b = document.createElement("span"); b.className = "sh-msg-count"; b.style.cssText = "display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:#ff931e;color:#fff;font-size:11px;font-weight:800;line-height:1;vertical-align:middle"; a.appendChild(b); }
@@ -466,9 +469,56 @@
     if (window.innerWidth < 600) { t.style.bottom = "124px"; t.style.left = "16px"; t.style.right = "16px"; t.style.width = "auto"; }
   }
   window.addEventListener("shchat-messages-read", function () { setTimeout(msgBadges, 500); });
+  // bot\u00f3n "Messages" en la cabecera de la tienda, junto a Wishlist y Cart (con el n\u00famero de respuestas sin leer)
+  function headerBtn() {
+    if (document.querySelector(".header__action-item--messages")) return;
+    var list = document.querySelector(".header__action-list");
+    if (!list) return;
+    var ref = list.querySelector(".header__action-item--wishlist") || list.querySelector(".header__action-item--cart");
+    var it = document.createElement("div");
+    it.className = "header__action-item header__action-item--messages";
+    it.innerHTML = '<a class="header__action-item-link" data-sh-hmsg href="' + MSG_URL + '" aria-label="Messages" title="Your messages">' +
+      '<div class="header__action-item-content"><div class="header__cart-icon icon-state"><span class="icon-state__primary">' +
+      '<svg viewBox="0 0 24 22" width="21" height="19" aria-hidden="true" style="display:block"><path d="M4 2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8.5L6 20.5V16H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 7.5h10M7 11h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
+      '<span class="header__cart-count sh-hmsg-count" style="display:none">0</span></span></div></div></a>';
+    if (ref) list.insertBefore(it, ref); else list.appendChild(it);
+    // mismo estilo que los botones Wishlist y Cart del tema
+    var st = document.createElement("style");
+    st.textContent = "header.header .header__action-item--messages .header__cart-icon{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#f6f2ee;transition:background-color .2s,transform .2s;position:relative}" +
+      "header.header .header__action-item--messages:hover .header__cart-icon{background:rgba(255,147,30,.16);transform:translateY(-1px)}" +
+      "@media (min-width:1000px) and (max-width:1699px){header.header .header__action-list>.header__action-item{padding-left:22px;padding-right:22px}header.header .header__action-list>.header__action-item:last-child{padding-right:0}header.header .header__action-list>.header__action-item--messages{padding-left:10px;padding-right:10px}}" +
+      "header.header .header__action-item--messages .header__action-item-link{color:inherit}" +
+      "header.header .header__search-bar-wrapper{flex-shrink:1;min-width:0}" +
+      "@media (max-width:640px){header.header .header__action-list{margin-left:10px}header.header .header__logo{min-width:0}header.header .header__logo-image{max-width:112px!important}header.header .header__action-list>.header__action-item{padding-left:2px;padding-right:2px}header.header .header__action-item--messages .header__cart-icon,header.header .header__action-item--wishlist .header__cart-icon,header.header .header__action-item--cart .header__cart-icon{width:32px;height:32px}}" +
+      "@media (max-width:360px){header.header .header__logo-image{max-width:92px!important}}";
+    document.head.appendChild(st);
+  }
 
   // ---------- arranque ----------
+  // la barra de anuncios dice "Shop N brands": usa el mismo n\u00famero que el buscador del men\u00fa Brands
+  function syncBrands() {
+    var tries = 0, n = null, watched = [];
+    var fix = function (el) {
+      if (!n || el.children.length) return;
+      var t = el.textContent, t2 = t.replace(/\b\d[\d,]*\+?(\s+brands)\b/i, n + "$1");
+      if (t2 !== t) el.textContent = t2;
+    };
+    (function go() {
+      var inp = document.querySelector('.bm__search input[placeholder]');
+      var m = inp && /(\d[\d,]*)\s+brands/i.exec(inp.getAttribute("placeholder") || "");
+      if (m) n = m[1].replace(/,/g, "");
+      if (n) Array.prototype.forEach.call(document.querySelectorAll(".announcement-bar__content"), function (el) {
+        fix(el);
+        // la barra rota mensajes (vuelve a poner el texto original): se corrige cada vez, antes de pintarse
+        if (watched.indexOf(el) < 0 && window.MutationObserver) { watched.push(el); new MutationObserver(function () { fix(el); }).observe(el, { childList: true, characterData: true, subtree: true }); }
+      });
+      if (++tries < 24) setTimeout(go, tries < 10 ? 300 : 1000);
+    })();
+  }
+
   function boot() {
+    var dom = function () { headerBtn(); syncBrands(); };
+    if (document.body) dom(); else document.addEventListener("DOMContentLoaded", dom);
     var cached = null;
     try { cached = JSON.parse(sessionStorage.getItem("shChatCfg") || "null"); } catch (e) {}
     var p = cached && Date.now() - cached.t < 120000 ? Promise.resolve(cached.d) : post({ action: "w_config" }).then(function (d) {
