@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Survivor Hand Chat Alerts",
+  "short_name": "SH Chat Alerts",
+  "version": "1.0.0",
+  "description": "Shows new Survivor Hand live chat messages on every page of the Shopify admin.",
+  "icons": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" },
+  "action": { "default_title": "Survivor Hand Chat", "default_icon": { "16": "icon16.png", "32": "icon32.png" } },
+  "permissions": ["storage", "alarms"],
+  "host_permissions": ["https://rydozqmsujpkfvrgovok.supabase.co/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://admin.shopify.com/store/my-free-knives/*"],
+      "js": ["admin.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://yatka10.github.io/survivorhand-sync/chat/*"],
+      "js": ["panel.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ]
+}

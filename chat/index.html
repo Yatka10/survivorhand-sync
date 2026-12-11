@@ -323,8 +323,6 @@
   @keyframes cntping { 50% { transform:scale(1.25); box-shadow:0 0 0 2px #172e43, 0 0 0 6px rgba(239,68,68,.35); } }
   .item.alert { background:#fff4e6; box-shadow:inset 4px 0 0 var(--acc); }
   .tag.new { background:var(--acc); color:#fff; font-weight:800; letter-spacing:.3px; }
-  .popb { display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 10px; border-radius:99px; border:1.5px solid var(--line); background:#fff; font-size:12px; font-weight:650; color:var(--ink2); cursor:pointer; }
-  .popb:hover { border-color:var(--acc); color:#c2410c; }
   @media (max-width: 760px) { .alertbar { margin:6px 6px 0; padding:9px; gap:9px; } .alertbar .ab-tx b { font-size:14px; } .alertbar .ab-ic { width:34px; height:34px; } .alertbar .ab-go { padding:0 12px; } }
   .banner { display:flex; align-items:center; gap:10px; background:#eff6ff; color:#1e40af; font-size:12.5px; padding:8px 14px; border-bottom:1px solid #dbeafe; }
   .banner button { margin-left:auto; }
@@ -505,6 +503,16 @@ function notify(title, body, convId) {
 const ACK = (() => { try { return JSON.parse(LS.get("shChatAck") || "{}"); } catch (e) { return {}; } })();
 function ackConv(id, at) { ACK[id] = at || new Date().toISOString(); const keys = Object.keys(ACK); if (keys.length > 300) keys.slice(0, keys.length - 300).forEach((k) => delete ACK[k]); LS.set("shChatAck", JSON.stringify(ACK)); }
 let alertSeq = 0, alertT;
+// avisos cerrados desde la extensión de Chrome (en otras páginas del admin)
+window.addEventListener("message", (e) => {
+  if (e.source !== window || e.origin !== location.origin || !e.data || e.data.t !== "shchat-ack" || typeof e.data.ack !== "object") return;
+  let ch = false;
+  for (const [id, at] of Object.entries(e.data.ack)) {
+    if (!/^[0-9a-f-]{36}$/.test(id) || isNaN(new Date(at))) continue;
+    if (!ACK[id] || new Date(at) > new Date(ACK[id])) { ACK[id] = at; ch = true; }
+  }
+  if (ch) { LS.set("shChatAck", JSON.stringify(ACK)); if (S.me) computeAlerts(); }
+});
 const toasted = {};
 async function refreshAlerts() {
   if (!TOKEN || !S.me) return;
@@ -557,20 +565,6 @@ function renderAlertBar(list) {
     computeAlerts();
   };
 }
-
-// ventana aparte de avisos (dentro de Shopify el panel no puede mostrar notificaciones del sistema)
-let alertsWin = null;
-function openAlertsWindow() {
-  const url = new URL("alerts.html", location.href).href;
-  alertsWin = window.open(url, "shchat_alerts", "width=420,height=600");
-  if (!alertsWin) { toast("Your browser blocked the window. Allow pop-ups for admin.shopify.com and try again.", true); return; }
-  LS.set("shAlertsHint", "1"); $("#ab")?.remove();
-  toast("Alerts window opened. Click “Allow notifications” there.");
-}
-window.addEventListener("message", (e) => {
-  if (e.origin !== location.origin || !e.data || e.data.t !== "shchat-alerts-ready" || !alertsWin || e.source !== alertsWin || !TOKEN) return;
-  alertsWin.postMessage({ t: "shchat-token", token: TOKEN, name: S.me?.name || "", admin: S.shop ? `https://admin.shopify.com/store/${S.shop}/apps/survivorhand-chat` : "" }, location.origin);
-});
 
 // realtime
 function RT(topic, on) {
@@ -760,18 +754,14 @@ function renderListShell() {
         <label class="es-sw ${S.es ? "on" : ""}" id="esb" title="Show customer messages in Spanish and write your replies in Spanish (they are sent in English)">${I.translate}<span>Spanish</span><span class="sw"></span></label></div>
       <div class="status" id="status"></div>
       <div class="search">${I.search}<input id="q" placeholder="Search by name, email or message" autocomplete="off"></div>
-      ${EMB() ? `<div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="popb" id="popb" type="button" title="Open a small window that shows a notification on your screen for every new message">${I.bell}Desktop alerts</button></div>` : ""}
       <div class="filters" id="filters"></div>
     </div>
     ${!EMB() && "Notification" in window && Notification.permission === "default" ? `<div class="banner" id="nb">${I.bell}<span>Turn on notifications so you never miss a message.</span><button class="btn sm" id="nbb">Turn on</button></div>` : ""}
-    ${EMB() && !LS.get("shAlertsHint") ? `<div class="banner" id="ab">${I.bell}<span>Get a pop-up on your screen for every new message, even when you're in Orders or another program.</span><button class="btn sm" id="abb">Desktop alerts</button></div>` : ""}
     <div class="items" id="items"></div>`;
   let t;
   $("#q").addEventListener("input", (e) => { clearTimeout(t); t = setTimeout(() => { S.search = e.target.value; loadList(); }, 300); });
   $("#nbb")?.addEventListener("click", async () => { await Notification.requestPermission(); $("#nb")?.remove(); ding(); });
-  $("#abb")?.addEventListener("click", () => { openAlertsWindow(); });
   $("#esb").addEventListener("click", (e) => { e.preventDefault(); setEs(!S.es); });
-  $("#popb")?.addEventListener("click", openAlertsWindow);
   renderStatus(); renderFilters();
 }
 function renderStatus() {
