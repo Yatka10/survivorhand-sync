@@ -305,6 +305,27 @@
   .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#0f1b29; color:#fff; padding:11px 18px; border-radius:12px; font-size:13.5px; font-weight:550; z-index:60; box-shadow:0 10px 30px rgba(0,0,0,.25); animation:up .2s; max-width:calc(100vw - 32px); }
   .toast.err { background:#b91c1c; }
   @keyframes up { from { opacity:0; transform:translate(-50%,8px); } }
+  /* aviso visible de mensaje nuevo */
+  #root { display:flex; flex-direction:column; }
+  #root > .app { flex:1; min-height:0; height:auto; }
+  .alertbar { position:relative; z-index:70; margin:8px 8px 0; flex-shrink:0; display:flex; align-items:center; gap:12px; padding:12px 12px 12px 14px; border-radius:16px; color:#fff; background:linear-gradient(135deg,#ff931e,#e8590c); box-shadow:0 18px 44px rgba(232,89,12,.45),0 0 0 4px rgba(255,147,30,.25); animation:abin .25s ease-out, abpulse 1.6s ease-in-out .3s infinite; cursor:pointer; }
+  .alertbar .ab-ic { width:40px; height:40px; border-radius:12px; background:rgba(255,255,255,.22); display:grid; place-items:center; flex-shrink:0; animation:abring 1.6s ease-in-out infinite; }
+  .alertbar .ab-tx { flex:1; min-width:0; line-height:1.3; }
+  .alertbar .ab-tx b { display:block; font-size:15px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .alertbar .ab-tx span { display:block; font-size:13px; opacity:.95; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .alertbar .ab-go { height:38px; padding:0 16px; border:0; border-radius:11px; background:#fff; color:#c2410c; font-weight:800; cursor:pointer; flex-shrink:0; }
+  .alertbar .ab-x { width:34px; height:34px; border:0; border-radius:10px; background:rgba(255,255,255,.18); color:#fff; font-size:16px; cursor:pointer; flex-shrink:0; }
+  .alertbar .ab-x:hover { background:rgba(255,255,255,.3); }
+  @keyframes abin { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+  @keyframes abpulse { 0%,100% { box-shadow:0 18px 44px rgba(232,89,12,.45),0 0 0 4px rgba(255,147,30,.25); } 50% { box-shadow:0 18px 44px rgba(232,89,12,.55),0 0 0 12px rgba(255,147,30,.12); } }
+  @keyframes abring { 0%,60%,100% { transform:rotate(0); } 10%,30%,50% { transform:rotate(-14deg); } 20%,40% { transform:rotate(14deg); } }
+  .nav .cnt.ping { animation:cntping 1s ease-in-out infinite; }
+  @keyframes cntping { 50% { transform:scale(1.25); box-shadow:0 0 0 2px #172e43, 0 0 0 6px rgba(239,68,68,.35); } }
+  .item.alert { background:#fff4e6; box-shadow:inset 4px 0 0 var(--acc); }
+  .tag.new { background:var(--acc); color:#fff; font-weight:800; letter-spacing:.3px; }
+  .popb { display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 10px; border-radius:99px; border:1.5px solid var(--line); background:#fff; font-size:12px; font-weight:650; color:var(--ink2); cursor:pointer; }
+  .popb:hover { border-color:var(--acc); color:#c2410c; }
+  @media (max-width: 760px) { .alertbar { margin:6px 6px 0; padding:9px; gap:9px; } .alertbar .ab-tx b { font-size:14px; } .alertbar .ab-ic { width:34px; height:34px; } .alertbar .ab-go { padding:0 12px; } }
   .banner { display:flex; align-items:center; gap:10px; background:#eff6ff; color:#1e40af; font-size:12.5px; padding:8px 14px; border-bottom:1px solid #dbeafe; }
   .banner button { margin-left:auto; }
   .spin { width:16px; height:16px; border:2px solid #fff6; border-top-color:#fff; border-radius:50%; animation:sp .7s linear infinite; }
@@ -478,6 +499,79 @@ function notify(title, body, convId) {
   } catch (e) {}
 }
 
+// ---------------- avisos visibles de mensajes nuevos ----------------
+// Fuente: las conversaciones abiertas cuyo último mensaje es del cliente (esperando respuesta).
+// Se avisa hasta que alguien de este computador la abre o cierra el aviso. Si el equipo responde, el aviso se quita solo.
+const ACK = (() => { try { return JSON.parse(LS.get("shChatAck") || "{}"); } catch (e) { return {}; } })();
+function ackConv(id, at) { ACK[id] = at || new Date().toISOString(); const keys = Object.keys(ACK); if (keys.length > 300) keys.slice(0, keys.length - 300).forEach((k) => delete ACK[k]); LS.set("shChatAck", JSON.stringify(ACK)); }
+let alertSeq = 0, alertT;
+const toasted = {};
+async function refreshAlerts() {
+  if (!TOKEN || !S.me) return;
+  const seq = ++alertSeq;
+  try {
+    const r = await api("list", { filter: "unanswered" });
+    if (seq !== alertSeq) return;
+    S.waiting = r.rows || [];
+    if (r.counts) { S.counts = r.counts; renderFilters(); }
+    computeAlerts();
+  } catch (e) {}
+}
+function queueAlerts() { clearTimeout(alertT); alertT = setTimeout(refreshAlerts, 400); }
+function pendingAlerts() {
+  const viewing = !document.hidden && S.view === "chats" && S.sel;
+  return (S.waiting || []).filter((r) => r.status === "open" && r.last_sender === "visitor" && !(viewing && S.sel === r.id) && new Date(r.last_msg_at) > new Date(ACK[r.id] || 0));
+}
+function computeAlerts() {
+  // la conversación abierta y a la vista se da por vista
+  if (S.sel && !document.hidden && S.view === "chats") { const w = (S.waiting || []).find((r) => r.id === S.sel); if (w && new Date(w.last_msg_at) > new Date(ACK[w.id] || 0)) ackConv(w.id, w.last_msg_at); }
+  const list = pendingAlerts();
+  renderAlertBar(list);
+  if ($$(".item").some((e) => e.classList.contains("alert") !== list.some((r) => r.id === e.dataset.id))) renderItems();
+  $("#navcnt")?.classList.toggle("ping", list.length > 0);
+  // aviso de Shopify (abajo en el admin) una vez por mensaje nuevo
+  list.forEach((r) => {
+    const k = r.id + "|" + r.last_msg_at;
+    if (toasted[k]) return;
+    toasted[k] = 1;
+    try { window.shopify?.toast?.show("New message from " + dispName(r), { duration: 6000 }); } catch (e) {}
+  });
+  setTitle(list.length);
+}
+function renderAlertBar(list) {
+  let bar = $("#alertbar");
+  if (!list.length) { bar?.remove(); return; }
+  const first = list[0];
+  const many = list.length > 1;
+  const html = `<div class="ab-ic">${I.bell.replace(/width="\d+" height="\d+"/, 'width="22" height="22"')}</div>
+    <div class="ab-tx"><b>${many ? list.length + " customers are waiting for a reply" : "New message from " + esc(dispName(first))}</b><span>${esc(many ? list.map(dispName).join(", ") : (first.last_preview || ""))}</span></div>
+    <button class="ab-go" type="button">${many ? "Open first" : "Open chat"}</button>
+    <button class="ab-x" type="button" title="Dismiss" aria-label="Dismiss">✕</button>`;
+  if (!bar) { bar = document.createElement("div"); bar.id = "alertbar"; bar.className = "alertbar"; bar.setAttribute("role", "alert"); $("#root").prepend(bar); }
+  if (bar.dataset.k !== list.map((r) => r.id + r.last_msg_at).join()) { bar.innerHTML = html; bar.dataset.k = list.map((r) => r.id + r.last_msg_at).join(); }
+  bar.onclick = (e) => {
+    if (e.target.closest(".ab-x")) { list.forEach((r) => ackConv(r.id, r.last_msg_at)); computeAlerts(); return; }
+    ackConv(first.id, first.last_msg_at);
+    if (S.filter !== "unanswered" && S.filter !== "open") setFilter("open");
+    openConv(first.id);
+    computeAlerts();
+  };
+}
+
+// ventana aparte de avisos (dentro de Shopify el panel no puede mostrar notificaciones del sistema)
+let alertsWin = null;
+function openAlertsWindow() {
+  const url = new URL("alerts.html", location.href).href;
+  alertsWin = window.open(url, "shchat_alerts", "width=420,height=600");
+  if (!alertsWin) { toast("Your browser blocked the window. Allow pop-ups for admin.shopify.com and try again.", true); return; }
+  LS.set("shAlertsHint", "1"); $("#ab")?.remove();
+  toast("Alerts window opened. Click “Allow notifications” there.");
+}
+window.addEventListener("message", (e) => {
+  if (e.origin !== location.origin || !e.data || e.data.t !== "shchat-alerts-ready" || !alertsWin || e.source !== alertsWin || !TOKEN) return;
+  alertsWin.postMessage({ t: "shchat-token", token: TOKEN, name: S.me?.name || "", admin: S.shop ? `https://admin.shopify.com/store/${S.shop}/apps/survivorhand-chat` : "" }, location.origin);
+});
+
 // realtime
 function RT(topic, on) {
   let ws, ref = 0, joined = false, hb, closed = false, retry = 0;
@@ -598,7 +692,7 @@ function logout(expired) {
   if (!expired && TOKEN) api("logout").catch(() => {});
   TOKEN = null; LS.set("shChatToken", null);
   S.rtAgents?.close(); S.rtConv?.close(); S.rtAgents = S.rtConv = null;
-  clearInterval(S.pingT); clearInterval(S.clockT); clearTimeout(S.pollT);
+  clearInterval(S.pingT); clearInterval(S.clockT); clearTimeout(S.pollT); clearInterval(S.alertPoll); $("#alertbar")?.remove();
   if (EMB()) return expired ? shopifyEnter() : showShopErr("You signed out.");
   showLogin(expired ? "Your session ended. Please sign in again." : "");
 }
@@ -613,11 +707,13 @@ async function start() {
   layout();
   S.rtAgents = RT(me.topic, onAgentEvent);
   S.pingT = setInterval(ping, 60000);
+  S.alertPoll = setInterval(refreshAlerts, 15000);
+  refreshAlerts();
   S.clockT = setInterval(clocks, 15000);
   await loadList();
-  const h = location.hash.match(/^#c=([0-9a-f-]{36})/);
+  const h = location.hash.match(/^#c=([0-9a-f-]{36})/) || (location.search.match(/[?&]c=([0-9a-f-]{36})/));
   if (h) openConv(h[1]);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { setTitle(); if (S.sel) markSeen(); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (S.sel) markSeen(); refreshAlerts(); } });
 }
 
 function layout() {
@@ -664,14 +760,18 @@ function renderListShell() {
         <label class="es-sw ${S.es ? "on" : ""}" id="esb" title="Show customer messages in Spanish and write your replies in Spanish (they are sent in English)">${I.translate}<span>Spanish</span><span class="sw"></span></label></div>
       <div class="status" id="status"></div>
       <div class="search">${I.search}<input id="q" placeholder="Search by name, email or message" autocomplete="off"></div>
+      ${EMB() ? `<div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="popb" id="popb" type="button" title="Open a small window that shows a notification on your screen for every new message">${I.bell}Desktop alerts</button></div>` : ""}
       <div class="filters" id="filters"></div>
     </div>
-    ${"Notification" in window && Notification.permission === "default" ? `<div class="banner" id="nb">${I.bell}<span>Turn on notifications so you never miss a message.</span><button class="btn sm" id="nbb">Turn on</button></div>` : ""}
+    ${!EMB() && "Notification" in window && Notification.permission === "default" ? `<div class="banner" id="nb">${I.bell}<span>Turn on notifications so you never miss a message.</span><button class="btn sm" id="nbb">Turn on</button></div>` : ""}
+    ${EMB() && !LS.get("shAlertsHint") ? `<div class="banner" id="ab">${I.bell}<span>Get a pop-up on your screen for every new message, even when you're in Orders or another program.</span><button class="btn sm" id="abb">Desktop alerts</button></div>` : ""}
     <div class="items" id="items"></div>`;
   let t;
   $("#q").addEventListener("input", (e) => { clearTimeout(t); t = setTimeout(() => { S.search = e.target.value; loadList(); }, 300); });
   $("#nbb")?.addEventListener("click", async () => { await Notification.requestPermission(); $("#nb")?.remove(); ding(); });
+  $("#abb")?.addEventListener("click", () => { openAlertsWindow(); });
   $("#esb").addEventListener("click", (e) => { e.preventDefault(); setEs(!S.es); });
+  $("#popb")?.addEventListener("click", openAlertsWindow);
   renderStatus(); renderFilters();
 }
 function renderStatus() {
@@ -700,9 +800,10 @@ function renderFilters() {
   if (!S.sel) updateStats();
 }
 function setFilter(f) { S.filter = f; renderFilters(); loadList(); }
-function setTitle() {
+function setTitle(alerts) {
   const n = S.counts?.unanswered || 0;
-  document.title = (n ? `(${n}) ` : "") + "Live Chat · Survivor Hand";
+  const a = alerts ?? pendingAlerts().length;
+  document.title = (a ? `🔔 (${a}) New message · ` : n ? `(${n}) ` : "") + "Live Chat · Survivor Hand";
 }
 let listSeq = 0;
 async function loadList() {
@@ -721,14 +822,17 @@ function renderItems() {
     box.innerHTML = `<div class="empty"><div class="ic">${I.chat}</div>${S.search ? "No results for “" + esc(S.search) + "”" : S.filter === "unanswered" ? "All caught up! 🎉" : S.filter === "closed" ? "No resolved conversations" : "No conversations yet.<br>When a customer writes on the store, it shows up here."}</div>`;
     return;
   }
+  const pend = new Set(pendingAlerts().map((r) => r.id));
   box.innerHTML = S.rows.map((c) => {
     const waiting = c.status === "open" && c.last_sender === "visitor";
-    return `<div class="item ${S.sel === c.id ? "sel" : ""} ${c.unread ? "unread" : ""}" data-id="${c.id}">
+    const isNew = pend.has(c.id);
+    return `<div class="item ${S.sel === c.id ? "sel" : ""} ${c.unread ? "unread" : ""} ${isNew ? "alert" : ""}" data-id="${c.id}">
       <div class="av" style="background:${avColor(c.email || c.name || c.id)}">${esc(initials(c.name, c.email))}</div>
       <div class="mid">
         <div class="top"><span class="nm">${esc(dispName(c))}</span><span class="tm" data-ago="${c.last_msg_at}">${ago(c.last_msg_at)}</span></div>
         <div class="pv">${c.last_sender === "agent" ? "You: " : ""}${esc(c.last_preview || "")}</div>
         <div class="tags">
+          ${isNew ? '<span class="tag new">NEW</span>' : ""}
           ${waiting ? `<span class="tag wait" data-wait="${c.last_msg_at}">Waiting ${ago(c.last_msg_at)}</span>` : ""}
           ${c.verified ? '<span class="tag ok" title="Signed in with their store account">✓ Customer account</span>' : ""}
           ${c.offline ? '<span class="tag off">After hours</span>' : ""}
@@ -746,6 +850,9 @@ function renderItems() {
 async function openConv(id) {
   if (S.view !== "chats") go("chats");
   S.sel = id;
+  const w = (S.waiting || []).find((r) => r.id === id);
+  ackConv(id, w ? w.last_msg_at : undefined);
+  setTimeout(computeAlerts, 0);
   history.replaceState(null, "", "#c=" + id);
   $$(".item").forEach((e) => e.classList.toggle("sel", e.dataset.id === id));
   $("#app").classList.add("in-chat");
@@ -1075,6 +1182,7 @@ function onAgentEvent(ev, p) {
   if (ev === "_joined") { S.rtOk = true; return; }
   if (ev === "_left") { S.rtOk = false; return; }
   if (ev !== "update" || !p) return;
+  if (p.msg || p.kind === "status" || p.kind === "new") queueAlerts();
   if (p.msg && p.msg.sender === "visitor") {
     const row = S.rows.find((r) => r.id === p.conv);
     const nm = row ? dispName(row) : "New customer";
