@@ -103,6 +103,6 @@
   let path = location.pathname;
   setInterval(() => { if (location.pathname !== path) { path = location.pathname; render(); } if (!document.body.contains(host)) document.body.appendChild(host); }, 800);
   refresh();
-  setInterval(refresh, 15000);
+  setInterval(refresh, 20000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 })();

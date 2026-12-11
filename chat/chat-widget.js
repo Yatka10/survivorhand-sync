@@ -45,29 +45,42 @@
 
   // ---------- tiempo real (Supabase Realtime, canal privado por conversaci\u00f3n) ----------
   function RT(topic, on) {
-    var ws, ref = 0, joined = false, hb, closed = false, retry = 0, T = "realtime:" + topic;
-    function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+    // conexi\u00f3n en vivo que se repara sola (conexiones muertas, internet que vuelve, pesta\u00f1a que vuelve)
+    var ws, ref = 0, joined = false, hb, wd, closed = false, retry = 0, lastRx = 0, timer = null, everJoined = false, T = "realtime:" + topic;
+    function send(o) { if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify(o)); } catch (e) {} } }
+    function later(ms) { clearTimeout(timer); if (!closed) timer = setTimeout(connect, ms); }
     function connect() {
-      try { ws = new WebSocket(WS); } catch (e) { return; }
-      ws.onopen = function () {
-        retry = 0;
+      clearTimeout(timer);
+      if (closed) return;
+      if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
+      try { ws = new WebSocket(WS); } catch (e) { return later(3000); }
+      var me = ws;
+      me.onopen = function () {
+        lastRx = Date.now();
         send({ topic: T, event: "phx_join", payload: { config: { broadcast: { self: false, ack: false }, presence: { key: "" }, private: false }, access_token: ANON }, ref: String(++ref), join_ref: "1" });
-        hb = setInterval(function () { send({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(++ref) }); }, 25000);
+        hb = setInterval(function () { send({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(++ref) }); }, 20000);
+        wd = setInterval(function () { if (Date.now() - lastRx > 60000) { try { me.close(); } catch (e) {} } }, 10000);
       };
-      ws.onmessage = function (e) {
+      me.onmessage = function (e) {
+        lastRx = Date.now();
         var m; try { m = JSON.parse(e.data); } catch (x) { return; }
         if (m.topic !== T) return;
-        if (m.event === "phx_reply" && m.payload && m.payload.status === "ok" && !joined) { joined = true; on("_joined"); }
+        if (m.event === "phx_reply" && m.payload && m.payload.status === "ok" && !joined) { joined = true; retry = 0; on("_joined", { again: everJoined }); everJoined = true; }
+        else if (m.event === "phx_error" || m.event === "phx_close") { try { me.close(); } catch (x) {} }
         else if (m.event === "broadcast" && m.payload) on(m.payload.event, m.payload.payload);
       };
-      ws.onclose = function () { joined = false; clearInterval(hb); on("_left"); if (!closed) setTimeout(connect, Math.min(30000, 1000 * Math.pow(2, retry++))); };
-      ws.onerror = function () { try { ws.close(); } catch (x) {} };
+      me.onclose = function () { if (ws !== me) return; joined = false; clearInterval(hb); clearInterval(wd); on("_left"); later(Math.min(10000, 800 * Math.pow(2, retry++))); };
+      me.onerror = function () { try { me.close(); } catch (x) {} };
     }
+    function wake() { if (closed) return; if (!ws || ws.readyState > 1) { retry = 0; connect(); } }
+    function onVis() { if (!document.hidden) wake(); }
+    window.addEventListener("online", wake);
+    document.addEventListener("visibilitychange", onVis);
     connect();
     return {
       ok: function () { return joined; },
       say: function (ev, p) { if (joined) send({ topic: T, event: "broadcast", payload: { type: "broadcast", event: ev, payload: p }, ref: String(++ref), join_ref: "1" }); },
-      close: function () { closed = true; try { ws.close(); } catch (x) {} },
+      close: function () { closed = true; clearTimeout(timer); window.removeEventListener("online", wake); document.removeEventListener("visibilitychange", onVis); clearInterval(hb); clearInterval(wd); try { ws && ws.close(); } catch (x) {} },
     };
   }
 
@@ -395,6 +408,9 @@
       schedulePoll();
     });
   }
+  function catchUp() { if (conv && !document.hidden) { poll(isOpen); schedulePoll(true); } }
+  document.addEventListener("visibilitychange", catchUp);
+  window.addEventListener("online", catchUp);
   // respaldo por si el tiempo real no conecta (redes que bloquean WebSocket)
   var pollAt = 0;
   function schedulePoll(force) {
