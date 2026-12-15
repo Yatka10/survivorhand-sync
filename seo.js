@@ -101,7 +101,7 @@
     const walk = (n) => [...n.childNodes].map((c) => c.nodeType === 3 ? esc(c.textContent) : c.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(c.tagName) ? "" : c.tagName === "BR" ? "<br>" : OKT.has(c.tagName) ? `<${c.tagName.toLowerCase()}>${walk(c)}</${c.tagName.toLowerCase()}>` : walk(c)).join("");
     return walk(new DOMParser().parseFromString(String(html || ""), "text/html").body);
   }
-  const spanish = (t) => /[ñ¿¡]/i.test(t) || (t.toLowerCase().match(/(?<![\p{L}])(los|las|para|con|una|del|que|más|cuchillos?|navajas?|marca|acero)(?![\p{L}])/gu) || []).length >= 3;
+  const spanish = (t) => /[¿¡]/.test(t) || (t.toLowerCase().match(/(?<![\p{L}])(los|las|para|con|una|del|que|más|cuchillos?|navajas?|marca|acero)(?![\p{L}])/gu) || []).length >= 3;
   // texto simple → párrafos y listas
   function toHtml(t) {
     if (/<[a-z][^>]*>/i.test(t)) return t.replace(/\r?\n\s*/g, "");
@@ -142,6 +142,7 @@
     const b = await f.arrayBuffer();
     try { return new TextDecoder("utf-8", { fatal: true }).decode(b); } catch { return new TextDecoder("windows-1252").decode(b); }
   }
+  const many = (n, one) => `${fmt(n)} ${one}${n === 1 ? "" : "s"}`;
   const day = () => new Date().toLocaleDateString("en-CA");
 
   // ---------- marcas ----------
@@ -170,7 +171,7 @@
   function renderBrands() {
     issueButtons($("soIssues"), ISS, scope(), st.f, (k) => { st.f = k; renderBrands(); });
     const rows = filtered();
-    $("soList").innerHTML = rows.slice(0, 150).map((r) => `<div class="so-row"><div class="so-main"><div class="so-name">${esc(r.name)}</div><div class="so-meta">${fmt(r.products)} producto${r.products === 1 ? "" : "s"} · ${fmt(r.w)} palabras</div></div><div class="so-tags">${r.iss.length ? r.iss.map((k) => `<span class="pill ${ISS[k][1]}">${ISS[k][0]}</span>`).join("") : '<span class="pill ok">Bien</span>'}</div></div>`).join("") || '<div class="so-empty">No hay marcas con ese filtro.</div>';
+    $("soList").innerHTML = rows.slice(0, 150).map((r) => `<div class="so-row"><div class="so-main"><div class="so-name">${esc(r.name)}</div><div class="so-meta">${many(r.products, "producto")} · ${fmt(r.w)} palabras</div></div><div class="so-tags">${r.iss.length ? r.iss.map((k) => `<span class="pill ${ISS[k][1]}">${ISS[k][0]}</span>`).join("") : '<span class="pill ok">Bien</span>'}</div></div>`).join("") || '<div class="so-empty">No hay marcas con ese filtro.</div>';
     $("soCount").textContent = rows.length > 150 ? `Se muestran 150 de ${fmt(rows.length)}. La plantilla descarga todas.` : `${fmt(rows.length)} en la lista`;
     $("soDown").disabled = !rows.length;
   }
@@ -223,7 +224,7 @@
       if (items.length > 500) throw new Error("Máximo 500 marcas con cambios por lote");
       const j = await call("batch_create", { name: f.name.replace(/\.csv$/i, ""), items });
       if (j.bad) return fail(j.bad);
-      note(""); toast(`Lote creado con ${j.created} marcas. Revísalo antes de publicar.`);
+      note(""); toast(`Lote creado con ${many(j.created, "marca")}. Revísalo antes de publicar.`);
       page("lotes"); openBatch(j.id);
     } catch (e) { note("bad", esc(e.message)); }
     finally { $("soUp").disabled = !st.loaded; }
@@ -238,7 +239,7 @@
     try {
       const { batches } = await call("batches");
       if (st.batch) return;
-      $("soBList").innerHTML = batches.map((b) => `<div class="so-row"><div class="so-main"><div class="so-name">${esc(b.name)}</div><div class="so-meta">${fdate(b.created_at)} · ${fmt(b.total)} marcas</div></div><div class="so-tags">${Object.entries(b.n).map(([k, n]) => `<span class="pill ${IS[k][1]}">${IS[k][0]}: ${fmt(n)}</span>`).join("")}</div><button type="button" class="btn sec2" data-id="${b.id}">Abrir</button></div>`).join("") || '<div class="so-empty">Todavía no hay lotes. Sube una plantilla desde Marcas.</div>';
+      $("soBList").innerHTML = batches.map((b) => `<div class="so-row"><div class="so-main"><div class="so-name">${esc(b.name)}</div><div class="so-meta">${fdate(b.created_at)} · ${many(b.total, "marca")}</div></div><div class="so-tags">${Object.entries(b.n).map(([k, n]) => `<span class="pill ${IS[k][1]}">${IS[k][0]}: ${fmt(n)}</span>`).join("")}</div><button type="button" class="btn sec2" data-id="${b.id}">Abrir</button></div>`).join("") || '<div class="so-empty">Todavía no hay lotes. Sube una plantilla desde Marcas.</div>';
       $("soBList").querySelectorAll("button").forEach((x) => (x.onclick = () => openBatch(+x.dataset.id)));
     } catch (e) { $("soBList").innerHTML = `<div class="so-empty">No se pudieron cargar los lotes: ${esc(e.message)}</div>`; }
   }
@@ -268,7 +269,7 @@
   function renderBatch(open = new Set()) {
     const L = st.items, n = (s) => L.filter((i) => i.status === s).length;
     $("soDetail").innerHTML = `<button type="button" class="btn plain" id="soBack" style="margin-bottom:8px">← Todos los lotes</button>
-      <div class="so-head"><div><h2>${esc(st.batch.name)}</h2><p class="desc">${fdate(st.batch.created_at)} · ${fmt(L.length)} marcas · ${fmt(n("aplicada"))} publicadas</p></div>${n("aplicada") ? "" : '<button type="button" class="btn sec2" id="soBDel">Borrar lote</button>'}</div>
+      <div class="so-head"><div><h2>${esc(st.batch.name)}</h2><p class="desc">${fdate(st.batch.created_at)} · ${many(L.length, "marca")} · ${many(n("aplicada"), "publicada")}</p></div>${n("aplicada") ? "" : '<button type="button" class="btn sec2" id="soBDel">Borrar lote</button>'}</div>
       <div class="so-tools"><label><input type="checkbox" id="soSelAll">Seleccionar todas</label></div>
       <div class="so-list">${L.map((i) => `<details class="so-item" data-id="${i.id}" ${open.has(i.id) ? "open" : ""}><summary><input type="checkbox" data-c="${i.id}" ${st.sel.has(i.id) ? "checked" : ""} aria-label="Seleccionar ${esc(i.title)}"><div class="so-main"><div class="so-name">${esc(i.title || i.handle || i.collection_id)}</div><div class="so-meta">Cambia: ${[["title", "título"], ["meta", "descripción de Google"], ["body", "texto"]].filter(([f]) => i.after[f]).map((x) => x[1]).join(", ")}</div></div>${i.before && warns(i).length ? '<span class="pill warn">Revisar</span>' : ""}<span class="pill ${IS[i.status][1]}">${IS[i.status][0]}</span></summary>
         ${i.error ? `<div class="so-note bad">${esc(i.error)}</div>` : ""}${i.before ? warns(i).map((w) => `<div class="so-note">${esc(w)}</div>`).join("") + `<div class="so-cmp">${side("Antes", i.before, i.before, "")}${side("Nuevo", i.after, i.before, "new")}</div>` : ""}</details>`).join("")}</div>
@@ -286,7 +287,7 @@
   const pick = (s) => st.items.filter((i) => st.sel.has(i.id) && s.includes(i.status)).map((i) => i.id);
   function selUpd() {
     const p = pick(["pendiente", "error", "cambio", "restaurada"]).length, r = pick(["aplicada"]).length, c = pick(["cambio", "error", "restaurada"]).length;
-    $("soBSel").textContent = `${fmt(st.sel.size)} seleccionadas`;
+    $("soBSel").textContent = many(st.sel.size, "seleccionada");
     $("soSelAll").checked = st.sel.size === st.items.length;
     const set = (id, n, t) => { const b = $(id); b.disabled = st.busy || !n; b.dataset.t = n ? `${t} (${n})` : t; b.textContent = b.dataset.t; b.classList.remove("red"); b.armed = false; };
     set("soPub", p, "Publicar"); set("soRest", r, "Restaurar anterior"); set("soRefresh", c, "Volver a comparar");
@@ -312,7 +313,7 @@
       }
     } catch (e) { fail = e.message; }
     st.busy = false; st.loaded = false;
-    if (action !== "batch_refresh") toast(`${fmt(ok)} ${action === "batch_apply" ? "publicadas" : "restauradas"}${bad ? ` · ${fmt(bad)} sin cambiar, revisa el motivo` : ""}${fail ? " · se detuvo: " + fail : ""}`, !!(bad || fail));
+    if (action !== "batch_refresh") toast(`${many(ok, action === "batch_apply" ? "publicada" : "restaurada")}${bad ? ` · ${fmt(bad)} sin cambiar, revisa el motivo` : ""}${fail ? " · se detuvo: " + fail : ""}`, !!(bad || fail));
     else if (fail) toast(fail, true);
     if (st.batch?.id !== id) return;
     try { const j = await call("batch_get", { id }); st.items = j.items; } catch (e) { toast(e.message, true); }
