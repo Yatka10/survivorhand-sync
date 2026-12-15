@@ -111,7 +111,7 @@
       ".fab .dot.off{background:#9ca3af}",
       ".badge{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#ef4444;color:#fff;font-size:12px;font-weight:700;display:none;align-items:center;justify-content:center;border:2px solid #fff}",
       ".badge.on{display:flex}",
-      ".teaser{max-width:260px;background:#fff;color:#111827;border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.16);cursor:pointer;position:relative;animation:pop .35s cubic-bezier(.2,.8,.2,1)}",
+      ".teaser{max-width:260px;background:#fff;color:#111827;border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.16);cursor:pointer;position:absolute;bottom:74px;" + (cfg.position === "left" ? "left" : "right") + ":0;width:max-content;animation:pop .35s cubic-bezier(.2,.8,.2,1)}",
       ".teaser .x{position:absolute;top:-8px;" + (cfg.position === "left" ? "right" : "left") + ":-8px;width:22px;height:22px;border-radius:50%;border:0;background:#374151;color:#fff;font-size:13px;line-height:22px;cursor:pointer;padding:0}",
       ".open .teaser{display:none}",
       ".panel{width:380px;height:min(620px,calc(100vh - 160px));background:#fff;border-radius:20px;overflow:hidden;display:none;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.25),0 4px 14px rgba(0,0,0,.08);transform-origin:bottom " + (cfg.position === "left" ? "left" : "right") + "}",
