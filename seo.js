@@ -239,7 +239,7 @@
     try {
       const { batches } = await call("batches");
       if (st.batch) return;
-      $("soBList").innerHTML = batches.map((b) => `<div class="so-row"><div class="so-main"><div class="so-name">${esc(b.name)}</div><div class="so-meta">${fdate(b.created_at)} · ${many(b.total, "marca")}</div></div><div class="so-tags">${Object.entries(b.n).map(([k, n]) => `<span class="pill ${IS[k][1]}">${IS[k][0]}: ${fmt(n)}</span>`).join("")}</div><button type="button" class="btn sec2" data-id="${b.id}">Abrir</button></div>`).join("") || '<div class="so-empty">Todavía no hay lotes. Sube una plantilla desde Marcas.</div>';
+      $("soBList").innerHTML = batches.map((b) => `<div class="so-row"><div class="so-main"><div class="so-name">${esc(b.name)}</div><div class="so-meta">${fdate(b.created_at)} · ${many(b.total, "página")}</div></div><div class="so-tags">${Object.entries(b.n).map(([k, n]) => `<span class="pill ${IS[k][1]}">${IS[k][0]}: ${fmt(n)}</span>`).join("")}</div><button type="button" class="btn sec2" data-id="${b.id}">Abrir</button></div>`).join("") || '<div class="so-empty">Todavía no hay lotes. Sube una plantilla desde Marcas.</div>';
       $("soBList").querySelectorAll("button").forEach((x) => (x.onclick = () => openBatch(+x.dataset.id)));
     } catch (e) { $("soBList").innerHTML = `<div class="so-empty">No se pudieron cargar los lotes: ${esc(e.message)}</div>`; }
   }
@@ -269,12 +269,12 @@
   function renderBatch(open = new Set()) {
     const L = st.items, n = (s) => L.filter((i) => i.status === s).length;
     $("soDetail").innerHTML = `<button type="button" class="btn plain" id="soBack" style="margin-bottom:8px">← Todos los lotes</button>
-      <div class="so-head"><div><h2>${esc(st.batch.name)}</h2><p class="desc">${fdate(st.batch.created_at)} · ${many(L.length, "marca")} · ${many(n("aplicada"), "publicada")}</p></div>${n("aplicada") ? "" : '<button type="button" class="btn sec2" id="soBDel">Borrar lote</button>'}</div>
+      <div class="so-head"><div><h2>${esc(st.batch.name)}</h2><p class="desc">${fdate(st.batch.created_at)} · ${many(L.length, "página")} · ${many(n("aplicada"), "publicada")}</p></div>${n("aplicada") ? "" : '<button type="button" class="btn sec2" id="soBDel">Borrar lote</button>'}</div>
       <div class="so-tools"><label><input type="checkbox" id="soSelAll">Seleccionar todas</label></div>
       <div class="so-list">${L.map((i) => `<details class="so-item" data-id="${i.id}" ${open.has(i.id) ? "open" : ""}><summary><input type="checkbox" data-c="${i.id}" ${st.sel.has(i.id) ? "checked" : ""} aria-label="Seleccionar ${esc(i.title)}"><div class="so-main"><div class="so-name">${esc(i.title || i.handle || i.collection_id)}</div><div class="so-meta">Cambia: ${[["title", "título"], ["meta", "descripción de Google"], ["body", "texto"]].filter(([f]) => i.after[f]).map((x) => x[1]).join(", ")}</div></div>${i.before && warns(i).length ? '<span class="pill warn">Revisar</span>' : ""}<span class="pill ${IS[i.status][1]}">${IS[i.status][0]}</span></summary>
         ${i.error ? `<div class="so-note bad">${esc(i.error)}</div>` : ""}${i.before ? warns(i).map((w) => `<div class="so-note">${esc(w)}</div>`).join("") + `<div class="so-cmp">${side("Antes", i.before, i.before, "")}${side("Nuevo", i.after, i.before, "new")}</div>` : ""}</details>`).join("")}</div>
       <div id="soBProg" style="display:none"><div class="so-bar"><div id="soBBar"></div></div></div>
-      <div class="so-foot"><span class="grow" id="soBSel"></span><button type="button" class="btn sec2" id="soRefresh" title="Toma el texto actual de Shopify como respaldo y deja la marca lista para publicar">Volver a comparar</button><button type="button" class="btn sec2" id="soRest">Restaurar anterior</button><button type="button" class="btn green" id="soPub">Publicar</button></div>`;
+      <div class="so-foot"><span class="grow" id="soBSel"></span><button type="button" class="btn sec2" id="soRefresh" title="Toma el texto actual de Shopify como respaldo y deja el texto listo para publicar">Volver a comparar</button><button type="button" class="btn sec2" id="soRest">Restaurar anterior</button><button type="button" class="btn green" id="soPub">Publicar</button></div>`;
     $("soBack").onclick = loadBatches;
     $("soDetail").querySelectorAll("[data-c]").forEach((c) => { c.onclick = (e) => e.stopPropagation(); c.onchange = () => { c.checked ? st.sel.add(+c.dataset.c) : st.sel.delete(+c.dataset.c); selUpd(); }; });
     $("soSelAll").onchange = () => { const on = $("soSelAll").checked; st.sel = new Set(on ? L.map((i) => i.id) : []); $("soDetail").querySelectorAll("[data-c]").forEach((c) => (c.checked = on)); selUpd(); };
