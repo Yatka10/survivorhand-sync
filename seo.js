@@ -61,7 +61,7 @@
 #v-seo .so-foot .btn,#v-seo .so-tools .btn{flex:1 1 auto;justify-content:center}#v-seo .so-foot .grow{flex-basis:100%}}`;
 
   root.innerHTML = `<style>${CSS}</style>
-  <div class="seg so-nav" id="soNav"><button type="button" data-p="marcas" class="act">Marcas</button><button type="button" data-p="lotes">Lotes</button><button type="button" data-p="productos">Productos</button></div>
+  <div class="seg so-nav" id="soNav"><button type="button" data-p="marcas" class="act">Marcas</button><button type="button" data-p="lotes">Lotes</button><button type="button" data-p="productos">Productos</button><button type="button" data-p="auto">Automático</button></div>
   <div id="so-marcas"><div class="card">
     <div class="so-head"><div><h2>Textos de las marcas</h2><p class="desc">Revisa qué le falta a cada marca, descarga la plantilla y súbela con los textos nuevos. Nada se publica al subirla.</p></div>
       <div class="row"><button type="button" class="btn sec2" id="soDown" disabled>Descargar plantilla</button><button type="button" class="btn" id="soUp" disabled>Subir plantilla</button><input type="file" id="soFile" accept=".csv,text/csv" style="display:none"></div></div>
@@ -80,12 +80,19 @@
       <div class="row"><button type="button" class="btn sec2" id="soPDown" style="display:none">Descargar lista</button><button type="button" class="btn" id="soPRun">Revisar productos</button></div></div>
     <div id="soPProg" style="display:none"><div class="so-bar"><div id="soPBar"></div></div></div><p class="so-msg" id="soPMsg"></p>
     <div class="so-issues" id="soPIssues" style="margin-top:12px"></div><div class="so-list" id="soPList" style="display:none"></div>
+  </div></div>
+  <div id="so-auto" style="display:none"><div class="card">
+    <div class="so-head"><div><h2>Productos nuevos</h2><p class="desc">Cada 15 minutos busca productos nuevos y les pone título y descripción de Google, usando solo la información del propio producto. Si falta información, lo aparta. Si ya tiene su propio título, no lo toca. Si le cambias el nombre a un producto, actualiza su texto.</p></div>
+      <div class="row"><button type="button" class="btn sec2" id="soAOn" disabled>…</button><button type="button" class="btn" id="soARun" disabled>Revisar ahora</button></div></div>
+    <p class="so-msg" id="soAMsg" style="margin:0 0 12px"></p>
+    <div class="so-issues" id="soAIssues"></div>
+    <div class="so-list" id="soAList"><div class="so-empty">Cargando…</div></div>
   </div></div>`;
 
   const st = { rows: [], loaded: false, loading: null, f: null, pf: null, prods: [], batch: null, items: [], sel: new Set(), busy: false };
 
-  async function call(action, extra = {}) {
-    const r = await fetch(FN, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + (await shopify.idToken()) }, body: JSON.stringify({ action, ...extra }) });
+  async function call(action, extra = {}, url = FN) {
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + (await shopify.idToken()) }, body: JSON.stringify({ action, ...extra }) });
     const j = await r.json().catch(() => ({ error: "Respuesta inválida del servidor" }));
     if (!r.ok || j.error) throw new Error(j.error || "HTTP " + r.status);
     return j;
@@ -373,11 +380,49 @@
   }
   $("soPDown").onclick = () => saveCsv(`productos_por_mejorar_${day()}.csv`, [["handle", "titulo", "marca", "palabras", "problemas", "admin"], ...prodRows().map((r) => [r.handle, r.name, r.vendor, r.w, r.iss.map((k) => PIS[k][0]).join(" | "), `https://admin.shopify.com/store/my-free-knives/products/${r.id}`])]);
 
+  // ---------- automático ----------
+  const AS = { aplicada: ["Publicado", "ok"], restaurada: ["Restaurado", "info"], apartado: ["Apartado", "warn"], conservado: ["Respetado", "info"], enviando: ["Publicando", "info"], error: ["Con error", "bad"] };
+  const AF = { publicados: "Publicados", apartados: "Apartados", respetados: "Respetados" };
+  const au = { f: "publicados", on: null, busy: false };
+  const auto = (action, extra) => call(action, extra, FN + "-auto");
+  async function loadAuto() {
+    const f = au.f;
+    try {
+      const j = await auto("status", { filtro: f });
+      if (f !== au.f) return;
+      au.on = j.activo;
+      const b = $("soAOn"); b.disabled = au.busy; b.textContent = j.activo ? "Apagar" : "Encender"; b.classList.remove("red"); b.armed = false;
+      $("soARun").disabled = au.busy;
+      $("soAMsg").innerHTML = `<span class="pill ${j.activo ? "ok" : "warn"}">${j.activo ? "Encendido" : "Apagado"}</span> ${j.ultima ? "Última revisión: " + fdate(j.ultima) : "Todavía no ha revisado"}${j.info?.error ? ` · <span style="color:var(--red)">${esc(j.info.error)}</span>` : ""}`;
+      $("soAIssues").innerHTML = Object.entries(AF).map(([k, t]) => `<button type="button" class="so-issue ${f === k ? "on" : ""}" data-k="${k}"><b>${fmt(j.n[k])}</b><span>${t}</span></button>`).join("");
+      $("soAIssues").querySelectorAll("button").forEach((x) => (x.onclick = () => { au.f = x.dataset.k; loadAuto(); }));
+      const g = (t, a, d, c) => `<div class="so-side ${c}"><h4>${t}</h4><div class="so-g" style="margin:0"><b>${esc(a) || "(sin título)"}</b><span>${esc(d) || "(sin descripción)"}</span></div></div>`;
+      $("soAList").innerHTML = j.rows.map((r) => `<details class="so-item"><summary><div class="so-main"><div class="so-name">${esc(r.title)}</div><div class="so-meta">${esc(r.sku)} · ${fdate(r.updated_at)}</div></div><span class="pill ${AS[r.estado][1]}">${AS[r.estado][0]}</span></summary>
+        ${r.motivo ? `<div class="so-note ${r.estado === "error" ? "bad" : ""}">${esc(r.motivo)}</div>` : ""}<div class="so-cmp">${r.new_title ? g("Antes", r.old_title, r.old_desc, "") + g("Nuevo", r.new_title, r.new_desc, "new") : g("En Google ahora", r.old_title, r.old_desc, "")}</div>
+        <div class="row" style="padding:0 14px 14px"><a class="btn sec2" href="${ADMIN}products/${esc(r.product_id.split("/").pop())}" target="_top">Abrir producto</a>${r.estado === "aplicada" ? `<button type="button" class="btn sec2" data-do="restore" data-id="${esc(r.product_id)}">Restaurar anterior</button>` : r.estado === "restaurada" ? `<button type="button" class="btn" data-do="apply" data-id="${esc(r.product_id)}">Volver a publicar</button>` : ""}</div></details>`).join("") || `<div class="so-empty">${f === "publicados" ? "Todavía no ha llegado ningún producto nuevo." : "No hay productos en esta lista."}</div>`;
+      $("soAList").querySelectorAll("[data-do]").forEach((b) => arm(b, async () => { b.disabled = true; try { await auto(b.dataset.do, { id: b.dataset.id }); toast(b.dataset.do === "restore" ? "Texto anterior restaurado" : "Publicado"); } catch (e) { toast(e.message, true); } loadAuto(); }));
+    } catch (e) { $("soAList").innerHTML = `<div class="so-empty">No se pudo cargar: ${esc(e.message)}</div>`; }
+  }
+  $("soAOn").onclick = () => {
+    const b = $("soAOn");
+    if (au.on && !b.armed) { b.armed = true; b.classList.add("red"); b.textContent = "Confirmar: apagar"; setTimeout(() => { if (b.armed) { b.armed = false; b.classList.remove("red"); b.textContent = "Apagar"; } }, 5000); return; }
+    b.disabled = true; auto("set", { activo: !au.on }).then(() => toast(au.on ? "Automático apagado" : "Automático encendido")).catch((e) => toast(e.message, true)).finally(loadAuto);
+  };
+  $("soARun").onclick = async () => {
+    const b = $("soARun"); au.busy = true; b.disabled = $("soAOn").disabled = true; b.textContent = "Revisando…";
+    try {
+      const j = await auto("run");
+      if (j.ocupado) toast("Ya hay una revisión en curso"); else if (j.error) toast(j.error, true);
+      else toast(`${many(j.publicados || 0, "publicado")} · ${many(j.apartados || 0, "apartado")} · ${many(j.respetados || 0, "respetado")}${j.actualizados ? " · " + many(j.actualizados, "actualizado") : ""}${j.errores ? " · " + fmt(j.errores) + " con error" : ""}${j.resto ? ". Quedan más, sigue en la próxima revisión" : ""}`, !!j.errores);
+    } catch (e) { toast(e.message, true); }
+    au.busy = false; b.textContent = "Revisar ahora"; loadAuto();
+  };
+
   // ---------- navegación ----------
   function page(p) {
     $("soNav").querySelectorAll("button").forEach((b) => b.classList.toggle("act", b.dataset.p === p));
-    ["marcas", "lotes", "productos"].forEach((x) => ($("so-" + x).style.display = x === p ? "" : "none"));
+    ["marcas", "lotes", "productos", "auto"].forEach((x) => ($("so-" + x).style.display = x === p ? "" : "none"));
   }
-  $("soNav").querySelectorAll("button").forEach((b) => (b.onclick = () => { page(b.dataset.p); if (b.dataset.p === "lotes" && !st.busy) loadBatches(); if (b.dataset.p === "marcas") loadBrands(); }));
+  $("soNav").querySelectorAll("button").forEach((b) => (b.onclick = () => { page(b.dataset.p); if (b.dataset.p === "lotes" && !st.busy) loadBatches(); if (b.dataset.p === "marcas") loadBrands(); if (b.dataset.p === "auto") loadAuto(); }));
   document.querySelector('#tabs button[data-v="seo"]').addEventListener("click", () => { if ($("so-marcas").style.display !== "none") loadBrands(); });
 })();
