@@ -137,6 +137,7 @@
       <button data-v="reglas">Reglas</button>
       <button data-v="historial">Historial</button>
       <button data-v="fuera">Fuera de BRK</button>
+      <button data-v="precios">Precios</button>
       <button data-v="reportes">Reportes</button><button data-v="seo">SEO</button><button data-v="conexion">Conexión</button>
     </div>
 
@@ -491,6 +492,7 @@
   </div>
 </section>
 
+<section id="v-precios" style="display:none"></section>
 <section id="v-seo" style="display:none"></section>
 
 <section id="v-conexion" style="display:none">
@@ -556,7 +558,7 @@ const pill = (txt, cls) => `<span class="pill ${cls}"><span class="dot"></span>$
 // ---------- pestañas ----------
 function show(v) {
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("act", b.dataset.v === v));
-  ["resumen", "reglas", "historial", "fuera", "reportes", "seo", "conexion"].forEach((x) => ($("v-" + x).style.display = x === v ? "" : "none"));
+  ["resumen", "reglas", "historial", "fuera", "precios", "reportes", "seo", "conexion"].forEach((x) => ($("v-" + x).style.display = x === v ? "" : "none"));
   if (v === "historial" && !state.runId) { $("runList").style.display = ""; $("runDetail").style.display = "none"; }
 }
 document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => { if (b.dataset.v === "historial") state.runId = null; show(b.dataset.v); if (b.dataset.v === "fuera") loadMissing(); }));
@@ -1485,5 +1487,6 @@ let tickN = 0;
 
 </script>
 <script src="seo.js?v=5"></script>
+<script src="precios.js?v=1"></script>
 </body>
 </html>
