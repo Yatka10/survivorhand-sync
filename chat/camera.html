@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Take a photo · Survivorhand Chat</title>
+<style>html,body{margin:0;height:100%;background:#101c2a;color:#fff;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}p{padding:40px 24px;text-align:center}</style>
+</head>
+<body>
+<!-- Small window the team panel opens from the Shopify admin, where apps can't use the camera. The photo goes back to the panel that opened it. -->
+<script src="attach.js?v=2"></script>
+<script>
+(function () {
+  var back = window.opener;
+  if (!back) { document.body.insertAdjacentHTML("afterbegin", "<p>Open the camera from the chat panel.</p>"); return; }
+  SHAttach.camera().then(function (f) {
+    if (f) back.postMessage({ shCamera: f }, location.origin);
+    setTimeout(function () { window.close(); }, 150);
+  });
+})();
+</script>
+</body>
+</html>

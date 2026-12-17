@@ -3,6 +3,7 @@
 (function () {
   "use strict";
   if (window.SHAttach) return;
+  var SRC = ((document.currentScript && document.currentScript.src) || "https://yatka10.github.io/survivorhand-sync/chat/attach.js").replace(/attach\.js.*$/, "");
   var MAX_FILES = 5, MAX_SIZE = 10 * 1024 * 1024, SIDE = 2000, QUALITY = 0.85;
   var DOCS = {
     pdf: "application/pdf", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -77,6 +78,81 @@
     }).then(function (r) { URL.revokeObjectURL(src); return r; }, function (e) { URL.revokeObjectURL(src); throw e; });
   }
 
+  // ---------- camera on computers: live view, shutter, use or retake. Resolves with a photo file, or null if cancelled ----------
+  var coarse = function () { return !!(window.matchMedia && matchMedia("(pointer:coarse)").matches); };
+  function camera() {
+    return new Promise(function (done) {
+      var host = document.createElement("div"), stream = null, shot = null, over = false, prev = document.activeElement;
+      host.style.cssText = "all:initial;position:fixed;inset:0;z-index:2147483647";
+      var r = host.attachShadow({ mode: "open" });
+      r.innerHTML = "<style>*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif}" +
+        ".bg{position:fixed;inset:0;background:rgba(10,18,28,.82);display:flex;align-items:center;justify-content:center;padding:16px}" +
+        ".box{width:min(720px,100%);max-height:100%;background:#101c2a;color:#fff;border-radius:18px;overflow:hidden;display:flex;flex-direction:column}" +
+        ".view{position:relative;background:#000;flex:1 1 auto;min-height:160px;aspect-ratio:4/3;max-height:calc(100vh - 130px);display:flex;align-items:center;justify-content:center}" +
+        "video,img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}[hidden]{display:none!important}" +
+        ".msg{padding:24px;text-align:center;font-size:15px;line-height:1.5;max-width:420px}" +
+        ".bar{display:flex;gap:10px;justify-content:center;align-items:center;padding:14px;flex:none}" +
+        "button{height:46px;padding:0 22px;border:0;border-radius:999px;font-size:15px;font-weight:700;cursor:pointer;background:#ff931e;color:#172e43}" +
+        "button.g{background:rgba(255,255,255,.14);color:#fff}button:focus-visible{outline:3px solid #fff;outline-offset:2px}</style>" +
+        '<div class="bg"><div class="box" role="dialog" aria-modal="true" aria-label="Take a photo"><div class="view"><video playsinline muted autoplay hidden></video><img alt="Your photo" hidden><div class="msg" role="status">Starting camera\u2026</div></div>' +
+        '<div class="bar"><button type="button" class="g" data-a="x">Cancel</button><button type="button" class="g" data-a="re" hidden>Retake</button><button type="button" data-a="go" hidden>Take photo</button><button type="button" data-a="ok" hidden>Use photo</button></div></div></div>';
+      var q = function (s) { return r.querySelector(s); }, v = q("video"), im = q("img"), msg = q(".msg"), b = function (a) { return q('[data-a="' + a + '"]'); };
+      function end(file) {
+        if (over) return; over = true;
+        if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+        if (im.src) URL.revokeObjectURL(im.src);
+        document.removeEventListener("keydown", key, true); host.remove();
+        try { if (prev && prev.focus) prev.focus(); } catch (e) {}
+        done(file || null);
+      }
+      function key(e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); end(); } }
+      function live() { shot = null; im.hidden = true; v.hidden = false; b("re").hidden = b("ok").hidden = true; b("go").hidden = false; b("go").focus(); }
+      function fail(t) { msg.hidden = false; msg.textContent = t; }
+      b("x").onclick = function () { end(); };
+      b("re").onclick = live;
+      b("ok").onclick = function () { if (shot) end(shot); };
+      b("go").onclick = function () {
+        if (!v.videoWidth) return;
+        var c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0);
+        c.toBlob(function (bl) {
+          if (over || !bl) return;
+          shot = new File([bl], "photo-" + new Date().toTimeString().slice(0, 8).replace(/:/g, "") + ".jpg", { type: "image/jpeg" });
+          if (im.src) URL.revokeObjectURL(im.src);
+          im.src = URL.createObjectURL(bl); im.hidden = false; v.hidden = true;
+          b("go").hidden = true; b("re").hidden = b("ok").hidden = false; b("ok").focus();
+        }, "image/jpeg", 0.95);
+      };
+      document.addEventListener("keydown", key, true);
+      document.body.appendChild(host); b("x").focus();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return fail("This browser can't use the camera. You can attach a photo instead.");
+      navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } } }).then(function (s) {
+        if (over) return s.getTracks().forEach(function (t) { t.stop(); });
+        stream = s; v.srcObject = s;
+        v.onloadedmetadata = function () { v.play(); msg.hidden = true; live(); };
+      }, function (e) {
+        fail(e && e.name === "NotAllowedError" ? "The camera is blocked. Click the camera or lock icon in the address bar, allow it, and try again."
+          : e && e.name === "NotFoundError" ? "We couldn't find a camera on this device." : e && e.name === "NotReadableError" ? "The camera is being used by another app. Close it and try again." : "We couldn't open the camera. You can attach a photo instead.");
+      });
+    });
+  }
+  // the Shopify admin doesn't let apps use the camera inside the page: there it opens in a small window of its own (camera.html)
+  function camBlocked() {
+    var p = document.permissionsPolicy || document.featurePolicy;
+    if (p && p.allowsFeature) return !p.allowsFeature("camera");
+    return window.top !== window;
+  }
+  function cameraWindow() {
+    var x = Math.max(0, Math.round((screen.width - 760) / 2)), y = Math.max(0, Math.round((screen.height - 720) / 2));
+    var w = window.open(SRC + "camera.html", "shCamera", "popup=yes,width=760,height=680,left=" + x + ",top=" + y);
+    if (!w) return Promise.reject(new Error("The browser blocked the camera window. Allow pop-ups for this page and try again."));
+    return new Promise(function (res) {
+      var t = setInterval(function () { if (w.closed) setTimeout(function () { fin(null); }, 300); }, 500);
+      function fin(f) { clearInterval(t); window.removeEventListener("message", on); res(f); }
+      function on(e) { if (e.origin === location.origin && e.source === w && e.data && e.data.shCamera instanceof Blob) fin(e.data.shCamera); }
+      window.addEventListener("message", on);
+    });
+  }
+
   // ---------- picker: button + menu + thumbnails waiting to be sent ----------
   // opts: onChange(), onError(text), color (accent)
   function create(opts) {
@@ -100,7 +176,7 @@
       menu = document.createElement("div");
       menu.setAttribute("role", "menu");
       menu.style.cssText = "position:absolute;left:0;bottom:calc(100% + 8px);z-index:50;min-width:200px;background:#fff;color:#1f2937;border:1px solid #e5e7eb;border-radius:14px;box-shadow:0 14px 36px rgba(0,0,0,.2);padding:6px";
-      [["camera", "Take a photo", P_CAM], ["photo", "Photo library", P_IMG], ["doc", "Document", P_DOC]].forEach(function (o) {
+      [["photo", "Photo library", P_IMG], ["doc", "Document", P_DOC]].forEach(function (o) {
         var b = document.createElement("button");
         b.type = "button"; b.setAttribute("role", "menuitem");
         b.style.cssText = "display:flex;align-items:center;gap:12px;width:100%;height:46px;padding:0 12px;margin:0;border:0;border-radius:10px;background:transparent;color:#1f2937;font:600 15px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;text-align:left;text-transform:none;letter-spacing:0;cursor:pointer";
@@ -142,8 +218,21 @@
         btn.innerHTML = svg(P_CLIP, 21);
         btn.addEventListener("click", function (e) {
           e.preventDefault();
-          if (window.matchMedia && matchMedia("(pointer:coarse)").matches) openMenu(btn); else input("any").click();
+          if (coarse()) openMenu(btn); else input("any").click();
         });
+        // camera button next to the clip: one tap. On computers it shows only when there is a camera
+        var cam = document.createElement("button");
+        cam.type = "button"; cam.className = btn.className; cam.title = "Take a photo"; cam.setAttribute("aria-label", "Take a photo"); cam.setAttribute("data-sh-cam", "");
+        cam.innerHTML = svg(P_CAM, 21);
+        cam.addEventListener("click", function (e) {
+          e.preventDefault(); closeMenu();
+          if (coarse()) return input("camera").click();
+          (camBlocked() ? cameraWindow() : camera()).then(function (f) { if (f) add([f]); }, function (x) { opts.onError && opts.onError(x.message); });
+        });
+        if (coarse() || camBlocked()) btn.insertAdjacentElement("afterend", cam);
+        else if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) navigator.mediaDevices.enumerateDevices().then(function (l) {
+          if (btn.parentNode && l.some(function (d) { return d.kind === "videoinput"; })) btn.insertAdjacentElement("afterend", cam);
+        }, function () {});
         if (pasteEl) pasteEl.addEventListener("paste", function (e) {
           var fs = [].slice.call((e.clipboardData && e.clipboardData.files) || []);
           if (fs.length) { e.preventDefault(); add(fs); }
@@ -175,5 +264,5 @@
     };
   }
 
-  window.SHAttach = { create: create, html: html, prep: prep };
+  window.SHAttach = { create: create, html: html, prep: prep, camera: camera };
 })();

@@ -10,7 +10,7 @@
   var FN = "https://rydozqmsujpkfvrgovok.supabase.co/functions/v1/chat";
   var ME = window.SH_MSG_ME && window.SH_MSG_ME.logged_in ? window.SH_MSG_ME : null;
   var LOGIN = window.SH_MSG_LOGIN || "/account/login";
-  var ATT_SRC = ((document.currentScript && document.currentScript.src) || "https://yatka10.github.io/survivorhand-sync/chat/messages.js").replace(/messages\.js.*$/, "attach.js?v=1");
+  var ATT_SRC = ((document.currentScript && document.currentScript.src) || "https://yatka10.github.io/survivorhand-sync/chat/messages.js").replace(/messages\.js.*$/, "attach.js?v=2");
   var pick = null;
   var NAVY = "#172e43", ORANGE = "#ff931e";
 
@@ -86,8 +86,8 @@
     ".shm-cbox textarea{flex:1;border:0;outline:none;resize:none;font:inherit;font-size:15px;line-height:1.45;min-height:38px;max-height:160px;padding:8px 0;background:transparent;color:#111827;box-shadow:none}",
     ".shm-send{width:42px;height:42px;border-radius:12px;border:0;background:" + ORANGE + ";color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}",
     ".shm-send:disabled{background:#e5e7eb;color:#9ca3af;cursor:default}",
-    ".shm-clipw{position:relative;flex-shrink:0;margin-left:-8px}",
-    ".shm-clip{width:40px;height:42px;border:0;border-radius:12px;background:transparent;color:#6b7280;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}",
+    ".shm-clipw{position:relative;flex-shrink:0;display:flex;margin-left:-8px}",
+    ".shm-clip{width:38px;height:42px;border:0;border-radius:12px;background:transparent;color:#6b7280;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}",
     ".shm-clip:hover{color:" + NAVY + ";background:#f3f4f6}",
     ".shm-note{font-size:12.5px;color:#92400e;background:#fef3c7;padding:8px 12px;border-radius:10px;margin-bottom:8px}",
     ".shm-err{font-size:13px;color:#b91c1c;margin-top:6px;min-height:0}",

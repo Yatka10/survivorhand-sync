@@ -86,7 +86,7 @@
 
   // ---------- estado ----------
   var cfg = null, conv = ls("shChatConv"), topic = null, msgs = [], lastId = 0, status = "open", rt = null;
-  var pick = null, ATT_SRC = ((document.currentScript && document.currentScript.src) || "https://yatka10.github.io/survivorhand-sync/chat/chat-widget.js").replace(/chat-widget\.js.*$/, "attach.js?v=1");
+  var pick = null, ATT_SRC = ((document.currentScript && document.currentScript.src) || "https://yatka10.github.io/survivorhand-sync/chat/chat-widget.js").replace(/chat-widget\.js.*$/, "attach.js?v=2");
   var isOpen = false, unread = 0, pollT = null, agentTypingT = null, lastTypingSent = 0, sending = false;
   var host, sr, $ = function (s) { return sr.querySelector(s); };
 
@@ -174,8 +174,8 @@
       ".comp textarea{min-height:44px;max-height:120px;border-radius:22px;padding:11px 16px;font-size:15px}",
       ".comp button{width:44px;height:44px;border-radius:50%;border:0;background:" + a + ";color:" + c + ";cursor:pointer;display:grid;place-items:center;flex-shrink:0;transition:transform .15s,opacity .15s}",
       ".comp button:disabled{opacity:.4;cursor:default}",
-      ".clipw{position:relative;flex-shrink:0}",
-      ".comp .clip{background:transparent;color:#6b7280;width:40px}",
+      ".clipw{position:relative;flex-shrink:0;display:flex}",
+      ".comp .clip{background:transparent;color:#6b7280;width:38px}",
       ".comp .clip:hover{color:" + c + "}",
       ".trayw{background:#fff;border-top:1px solid #f0f0f0;padding:0 14px;flex-shrink:0}.trayw:not(.on){display:none}.trayw.on+.comp{border-top:0}",
       ".addf{position:relative;display:flex;align-items:center;gap:8px;margin-top:8px}",
@@ -351,7 +351,7 @@
       cw.innerHTML = '<div class="closed">This conversation was closed.<br><button type="button">Send another message</button></div>';
       cw.querySelector("button").addEventListener("click", function () { status = "open"; render(); var t = $(".cwrap textarea"); if (t) t.focus(); });
     } else if (!cw.querySelector(".comp")) {
-      cw.innerHTML = (cfg.bot && cfg.topics ? chipsHtml("cchips") : "") + '<div class="trayw"><div class="tray"></div></div><div class="comp"><div class="clipw" style="display:none"><button class="clip" type="button" aria-label="Attach photos or files"></button></div><textarea rows="1" maxlength="2000" placeholder="Type your message\u2026" aria-label="Message"></textarea><button class="snd" type="button" aria-label="Send" disabled>' + ICON_SEND + '</button></div><div class="foot">Survivor Hand \u00b7 <a class="mlink" href="' + MSG_URL + '">View all your messages</a></div>';
+      cw.innerHTML = (cfg.bot && cfg.topics ? chipsHtml("cchips") : "") + '<div class="trayw"><div class="tray"></div></div><div class="comp"><div class="clipw" style="display:none"><button class="clip" type="button" aria-label="Attach photos or files"></button></div><textarea rows="1" maxlength="2000" placeholder="' + (window.innerWidth < 360 ? "Message" : "Type your message") + '\u2026" aria-label="Message"></textarea><button class="snd" type="button" aria-label="Send" disabled>' + ICON_SEND + '</button></div><div class="foot">Survivor Hand \u00b7 <a class="mlink" href="' + MSG_URL + '">View all your messages</a></div>';
       var ta = cw.querySelector("textarea"), bt = cw.querySelector(".snd");
       var grow = function () { ta.style.height = "auto"; ta.style.height = Math.min(120, ta.scrollHeight + 2) + "px"; syncComp(); };
       ta.addEventListener("input", function () { grow(); if (rt && Date.now() - lastTypingSent > 2500 && ta.value.trim()) { lastTypingSent = Date.now(); rt.say("typing", { who: "visitor", text: ta.value.slice(0, 200) }); } });
