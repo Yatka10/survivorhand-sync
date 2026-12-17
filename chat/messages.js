@@ -10,6 +10,8 @@
   var FN = "https://rydozqmsujpkfvrgovok.supabase.co/functions/v1/chat";
   var ME = window.SH_MSG_ME && window.SH_MSG_ME.logged_in ? window.SH_MSG_ME : null;
   var LOGIN = window.SH_MSG_LOGIN || "/account/login";
+  var ATT_SRC = ((document.currentScript && document.currentScript.src) || "https://yatka10.github.io/survivorhand-sync/chat/messages.js").replace(/messages\.js.*$/, "attach.js?v=1");
+  var pick = null;
   var NAVY = "#172e43", ORANGE = "#ff931e";
 
   function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -84,6 +86,9 @@
     ".shm-cbox textarea{flex:1;border:0;outline:none;resize:none;font:inherit;font-size:15px;line-height:1.45;min-height:38px;max-height:160px;padding:8px 0;background:transparent;color:#111827;box-shadow:none}",
     ".shm-send{width:42px;height:42px;border-radius:12px;border:0;background:" + ORANGE + ";color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}",
     ".shm-send:disabled{background:#e5e7eb;color:#9ca3af;cursor:default}",
+    ".shm-clipw{position:relative;flex-shrink:0;margin-left:-8px}",
+    ".shm-clip{width:40px;height:42px;border:0;border-radius:12px;background:transparent;color:#6b7280;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}",
+    ".shm-clip:hover{color:" + NAVY + ";background:#f3f4f6}",
     ".shm-note{font-size:12.5px;color:#92400e;background:#fef3c7;padding:8px 12px;border-radius:10px;margin-bottom:8px}",
     ".shm-err{font-size:13px;color:#b91c1c;margin-top:6px;min-height:0}",
     ".shm-empty{display:flex;flex:1;align-items:center;justify-content:center;text-align:center;color:#6b7280;padding:30px}",
@@ -166,6 +171,7 @@
     Array.prototype.forEach.call(box.querySelectorAll(".shm-item"), function (b) { b.addEventListener("click", function () { openConv(b.getAttribute("data-id")); }); });
   }
   function openConv(id) {
+    if (pick && S.sel !== id) pick.clear();
     S.sel = id;
     try { history.replaceState(null, "", "#c=" + id); } catch (e) {}
     var bx = document.getElementById("shm-box"); if (bx) bx.classList.add("open");
@@ -191,17 +197,21 @@
       var me = m.sender === "visitor";
       var nx = t.messages[i + 1];
       var last = !nx || nx.sender !== m.sender;
-      html += '<div class="shm-m ' + (me ? "me" : "them") + '"><div class="shm-b">' + rich(m.body) + '</div></div>';
+      html += '<div class="shm-m ' + (me ? "me" : "them") + '"><div class="shm-b">' + rich(m.body) + (m.files && window.SHAttach ? SHAttach.html(m.files, !!m.body) : "") + '</div></div>';
       if (last) html += '<div class="shm-meta' + (me ? " me" : "") + '">' + (me ? "You" : "<b>" + esc(m.name || "Survivor Hand") + "</b>") + " \u00b7 " + esc(stamp(m.created_at)) + '</div>';
     });
     th.innerHTML =
       '<div class="shm-th"><button class="shm-back" type="button" id="shm-back" aria-label="Back">' + I_BACK + '</button><div class="x"><b>' + esc(c.subject || "Conversation") + '</b><span>Started ' + esc(stamp(t.created_at)) + (t.status === "closed" ? " \u00b7 Resolved" : "") + '</span></div></div>' +
       '<div class="shm-msgs" id="shm-msgs">' + html + '</div>' +
       '<div class="shm-comp">' + (t.status === "closed" ? '<div class="shm-note">This conversation was marked as resolved. Send a message to reopen it.</div>' : "") +
-      '<div class="shm-cbox"><textarea id="shm-ta" rows="1" maxlength="2000" placeholder="Write a reply\u2026" aria-label="Reply"></textarea><button class="shm-send" type="button" id="shm-send" disabled aria-label="Send">' + I_SEND + '</button></div><div class="shm-err" id="shm-err"></div></div>';
+      '<div id="shm-tray"></div><div class="shm-cbox">' + (window.SHAttach ? '<div class="shm-clipw"><button class="shm-clip" type="button" id="shm-clip" aria-label="Attach photos or files" title="Attach photos or files"></button></div>' : "") + '<textarea id="shm-ta" rows="1" maxlength="2000" placeholder="Write a reply\u2026" aria-label="Reply"></textarea><button class="shm-send" type="button" id="shm-send" disabled aria-label="Send">' + I_SEND + '</button></div><div class="shm-err" id="shm-err"></div></div>';
     var ta = document.getElementById("shm-ta"), sb = document.getElementById("shm-send");
     ta.value = keep;
-    var grow = function () { ta.style.height = "auto"; ta.style.height = Math.min(160, ta.scrollHeight) + "px"; sb.disabled = !ta.value.trim() || S.sending; };
+    var grow = function () { ta.style.height = "auto"; ta.style.height = Math.min(160, ta.scrollHeight) + "px"; syncSend(); };
+    if (window.SHAttach) {
+      if (!pick) pick = SHAttach.create({ onChange: syncSend, onError: function (t) { var er = document.getElementById("shm-err"); if (er) er.textContent = t; } });
+      pick.mount(document.getElementById("shm-tray"), document.getElementById("shm-clip"), ta);
+    }
     grow();
     ta.addEventListener("input", grow);
     ta.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && window.innerWidth > 820) { e.preventDefault(); send(); } });
@@ -213,25 +223,34 @@
     });
     var m = document.getElementById("shm-msgs"); m.scrollTop = m.scrollHeight;
   }
+  function syncSend() {
+    var ta = document.getElementById("shm-ta"), sb = document.getElementById("shm-send"); if (!ta || !sb) return;
+    sb.disabled = S.sending || !!(pick && pick.working()) || !(ta.value.trim() || (pick && pick.count()));
+  }
   function send() {
-    var ta = document.getElementById("shm-ta"); if (!ta || S.sending) return;
-    var text = ta.value.trim(); if (!text) return;
+    var ta = document.getElementById("shm-ta"); if (!ta || S.sending || (pick && pick.working())) return;
+    var text = ta.value.trim(), withFiles = !!(pick && pick.count()); if (!text && !withFiles) return;
     S.sending = true; document.getElementById("shm-send").disabled = true; document.getElementById("shm-err").textContent = "";
     var id = S.thread.id;
-    post(auth({ action: "m_send", conv: id, text: text, page: location.href })).then(function (r) {
+    if (withFiles) document.getElementById("shm-err").textContent = "Sending your files\u2026";
+    (withFiles ? pick.send(function (meta) { return post(auth({ action: "m_files", conv: id, files: meta })); }) : Promise.resolve()).then(function (files) {
+      return post(auth({ action: "m_send", conv: id, text: text, files: files, page: location.href }));
+    }).then(function (r) {
       S.sending = false;
+      if (withFiles) pick.done(true);
       if (S.thread && S.thread.id === id) {
         S.thread.messages.push(r.message); S.thread.status = "open";
         var c = S.convs.filter(function (x) { return x.id === id; })[0];
-        if (c) { c.last_preview = text; c.from_team = false; c.last_msg_at = r.message.created_at; c.status = "open"; }
+        if (c) { c.last_preview = text || "Attachment"; c.from_team = false; c.last_msg_at = r.message.created_at; c.status = "open"; }
         document.getElementById("shm-ta").value = "";
         renderThread(); renderList();
         var t2 = document.getElementById("shm-ta"); if (t2) t2.focus();
       }
     }).catch(function (e) {
       S.sending = false;
+      if (withFiles) pick.done(false);
       var er = document.getElementById("shm-err"); if (er) er.textContent = e.message;
-      var sb = document.getElementById("shm-send"); if (sb) sb.disabled = false;
+      syncSend();
     });
   }
   // the unread dot on the account menu link (added by the chat bubble script) refreshes when messages are read here
@@ -244,5 +263,7 @@
     loadList(true);
   }, 15000);
 
-  loadList();
+  var as = document.createElement("script");
+  as.src = ATT_SRC; as.onload = as.onerror = function () { loadList(); };
+  document.head.appendChild(as);
 })();

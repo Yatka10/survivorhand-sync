@@ -189,6 +189,9 @@
   .send { width:42px; height:42px; border-radius:12px; border:0; background:var(--acc); color:var(--g); cursor:pointer; display:grid; place-items:center; transition:background .15s, transform .1s; }
   .send:hover:not(:disabled) { background:var(--accd); } .send:active { transform:scale(.96); }
   .send:disabled { background:#e2e6eb; color:#9aa5b1; cursor:default; }
+  .clipw { position:relative; flex-shrink:0; margin-left:-8px; }
+  .clipb { width:40px; height:42px; border:0; border-radius:12px; background:transparent; color:var(--ink2); cursor:pointer; display:grid; place-items:center; }
+  .clipb:hover { background:var(--soft); color:var(--ink); }
   .preview { margin-top:8px; font-size:12.5px; color:var(--ink2); background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:7px 10px; display:none; }
   .preview.on { display:block; }
   .preview b { color:#c2410c; font-size:11px; letter-spacing:.3px; text-transform:uppercase; margin-right:4px; }
@@ -368,6 +371,7 @@
 </head>
 <body>
 <div id="root"></div>
+<script src="attach.js?v=1"></script>
 <script>
 "use strict";
 const FN = "https://rydozqmsujpkfvrgovok.supabase.co/functions/v1/chat";
@@ -462,6 +466,11 @@ function device(ua) {
   return br + " · " + os + (/Mobi|iPhone|Android/.test(ua) ? " (mobile)" : "");
 }
 function shortUrl(u) { try { const x = new URL(u); return (x.pathname === "/" ? x.host : decodeURIComponent(x.pathname)).slice(0, 80); } catch (e) { return u; } }
+// the panel lives inside the Shopify admin (an iframe), where mailto: links open nothing: open a ready-to-write Gmail message in a new tab
+function mailUrl(c) {
+  const first = (c.name || "").trim().split(/\s+/)[0];
+  return "https://mail.google.com/mail/?" + new URLSearchParams({ authuser: S.config?.email_from || "support@survivorhand.com", view: "cm", fs: "1", tf: "1", to: c.email, su: "Your message to Survivor Hand", body: `Hi${first ? " " + first : ""},\n\n` });
+}
 const LANGS = { en: "English", es: "Spanish", fr: "French", pt: "Portuguese", de: "German", it: "Italian", zh: "Chinese" };
 
 // browser translation (fallback when the server can't)
@@ -865,7 +874,7 @@ async function openConv(id) {
   history.replaceState(null, "", "#c=" + id);
   $$(".item").forEach((e) => e.classList.toggle("sel", e.dataset.id === id));
   $("#app").classList.add("in-chat");
-  if (!S.conv || S.conv.id !== id) { S.conv = null; S.msgs = []; renderChat(true); }
+  if (!S.conv || S.conv.id !== id) { pick.clear(); S.conv = null; S.msgs = []; renderChat(true); }
   await loadConv(id);
 }
 let convSeq = 0;
@@ -927,7 +936,7 @@ function renderChat(loading, fresh) {
       <button class="ibtn" id="inf" title="Customer details">${I.info}</button>
     </div>
     ${c.status === "closed" ? `<div class="closedbar">This conversation is resolved. Replying will reopen it.</div>` : ""}
-    ${c.offline && c.status === "open" ? `<div class="closedbar" style="background:#eff6ff;color:#1e40af">Arrived after hours. ${c.email ? `The customer will see your reply on the store; you can also <a href="mailto:${esc(c.email)}" style="color:inherit;font-weight:700">email them</a>.` : ""}</div>` : ""}
+    ${c.offline && c.status === "open" ? `<div class="closedbar" style="background:#eff6ff;color:#1e40af"><span>Arrived after hours. ${c.email ? `The customer will see your reply on the store; you can also <a href="${esc(mailUrl(c))}" target="_blank" rel="noopener" style="color:inherit;font-weight:700">email them</a>.` : ""}</span></div>` : ""}
     <div class="msgs" id="msgs">${msgsHtml()}<div class="peek" id="peek"><span class="dots"><i></i><i></i><i></i></span><em id="peekt"></em></div></div>
     <div class="composer">
       <div class="ctools" style="position:relative">
@@ -935,12 +944,14 @@ function renderChat(loading, fresh) {
         <button class="chip" id="qrb">${I.bolt} Quick replies</button>
         ${S.es ? `<label class="tog" title="Write in Spanish; the customer receives it in English">${I.translate}<span>Write in Spanish</span><input type="checkbox" id="trc" ${S.translate ? "checked" : ""}><span class="sw"></span></label>` : ""}
       </div>
-      <div class="cbox"><textarea id="ta" rows="1" placeholder="${ph()}"></textarea><button class="send" id="snd" disabled title="Send (Enter)">${I.send}</button></div>
+      <div id="tray"></div>
+      <div class="cbox"><div class="clipw"><button class="clipb" id="clip" type="button" title="Attach photos or files" aria-label="Attach photos or files"></button></div><textarea id="ta" rows="1" placeholder="${ph()}"></textarea><button class="send" id="snd" disabled title="Send (Enter)">${I.send}</button></div>
       <div class="preview" id="pv"></div>
     </div>`;
   const ta = $("#ta");
   ta.value = keep;
-  const grow = () => { ta.style.height = "auto"; ta.style.height = Math.min(180, ta.scrollHeight) + "px"; $("#snd").disabled = !ta.value.trim(); };
+  const grow = () => { ta.style.height = "auto"; ta.style.height = Math.min(180, ta.scrollHeight) + "px"; syncSend(); };
+  pick.mount($("#tray"), $("#clip"), ta);
   grow();
   let lastTyping = 0, pvT;
   ta.addEventListener("input", () => {
@@ -993,7 +1004,7 @@ function msgsHtml() {
     const avTx = bot ? "✦" : out ? initials(m.agent_name) : initials(c.name, c.email);
     let inner = rich(m.body);
     if (S.es && m.body_es) inner = out ? `${rich(m.body_es)}<div class="orig"><i>Sent in English</i>${rich(m.body)}</div>` : `${rich(m.body_es)}<div class="orig"><i>Original</i>${rich(m.body)}</div>`;
-    h += `<div class="m ${out ? "out" : "vis"}${bot ? " bot" : ""}" data-mid="${m.id}"><div class="av ${last ? "" : "h"}" style="background:${avBg}">${esc(avTx)}</div><div class="bub">${inner}</div></div>`;
+    h += `<div class="m ${out ? "out" : "vis"}${bot ? " bot" : ""}" data-mid="${m.id}"><div class="av ${last ? "" : "h"}" style="background:${avBg}">${esc(avTx)}</div><div class="bub">${inner}${SHAttach.html(m.files, !!m.body)}</div></div>`;
     if (last) h += `<div class="mt ${out ? "out" : ""}">${bot ? "Automatic reply · " : out ? esc(m.agent_name || "") + " · " : ""}${tm(m.created_at)}</div>`;
   });
   if (!S.msgs.length) h = '<div class="sysm">No messages</div>';
@@ -1011,7 +1022,7 @@ function rerenderMsgs(stick) {
 async function fillTranslations() {
   if (!S.es || !S.conv || S.conv.lang === "es") return;
   const id = S.conv.id;
-  for (const m of S.msgs.filter((x) => x.sender === "visitor" && !x.body_es).slice(-15)) {
+  for (const m of S.msgs.filter((x) => x.sender === "visitor" && x.body && !x.body_es).slice(-15)) {
     const t = await browserTranslate(m.body, "es");
     if (!t || S.sel !== id) return;
     if (t.src === "es") { api("save_es", { id, lang: "es" }).catch(() => {}); S.conv.lang = "es"; return; }
@@ -1035,34 +1046,42 @@ async function updatePreview() {
   else pv.innerHTML = `<b>Customer sees:</b> <span style="color:var(--red)">couldn't translate; turn off “Write in Spanish” or try again</span>`;
 }
 let sending = false;
+const pick = SHAttach.create({ onChange: () => syncSend(), onError: (t) => toast(t, true) });
+function syncSend() {
+  const ta = $("#ta"), b = $("#snd"); if (!ta || !b) return;
+  b.disabled = sending || pick.working() || !(ta.value.trim() || pick.count());
+}
 async function sendMsg() {
-  const ta = $("#ta"); if (!ta || sending) return;
-  const text = ta.value.trim(); if (!text) return;
+  const ta = $("#ta"); if (!ta || sending || pick.working()) return;
+  const text = ta.value.trim(), withFiles = pick.count() > 0, to = S.sel; if (!text && !withFiles) return;
   closeQR();
   sending = true; $("#snd").disabled = true;
   let body_en = null;
-  if (S.translate) {
+  if (S.translate && text) {
     if (S.previewFor === text && S.preview) body_en = S.preview;
     else { try { body_en = (await api("translate", { text, to: "en" })).text; } catch (e) {} if (!body_en) body_en = (await browserTranslate(text, "en", "es"))?.text || null; }
     if (!body_en) { toast("Couldn't translate. Turn off “Write in Spanish” or try again.", true); sending = false; $("#snd").disabled = false; return; }
   }
-  const tmp = { id: "tmp" + Date.now(), sender: "agent", agent_id: S.me.id, agent_name: curAs(), body: body_en || text, body_es: body_en ? text : null, created_at: new Date().toISOString() };
+  const tmp = { id: "tmp" + Date.now(), sender: "agent", agent_id: S.me.id, agent_name: curAs(), body: body_en || text, body_es: body_en ? text : null, created_at: new Date().toISOString(), files: withFiles ? pick.local() : null };
   S.msgs.push(tmp); ta.value = ""; ta.style.height = "auto"; S.preview = ""; S.previewFor = ""; $("#pv").classList.remove("on");
   rerenderMsgs(true);
   try {
-    const r = await api("send", { id: S.sel, text, translate: S.translate, body_en, as_name: curAs() });
+    const files = withFiles ? await pick.send((meta) => api("files", { id: to, files: meta })) : null;
+    const r = await api("send", { id: to, files, text, translate: S.translate, body_en, as_name: curAs() });
+    if (withFiles) pick.done(true);
     const i = S.msgs.indexOf(tmp);
     if (i >= 0 && !S.msgs.some((x) => x.id === r.message.id)) S.msgs[i] = r.message; else if (i >= 0) S.msgs.splice(i, 1);
     rerenderMsgs(true);
     if (S.conv.status === "closed") { S.conv.status = "open"; renderChat(); }
     loadList();
   } catch (e) {
+    if (withFiles) pick.done(false);
     S.msgs = S.msgs.filter((x) => x !== tmp); rerenderMsgs();
     if ($("#ta")) $("#ta").value = text;
     toast(e.message, true);
   }
   sending = false;
-  const t2 = $("#ta"); if (t2) { $("#snd").disabled = !t2.value.trim(); t2.focus(); }
+  const t2 = $("#ta"); if (t2) { syncSend(); t2.focus(); }
 }
 async function setStatus(a) {
   try {
@@ -1160,7 +1179,7 @@ function renderInfo() {
       <div class="av" style="background:${avColor(c.email || c.name || c.id)}">${esc(initials(c.name, c.email))}</div>
       <b>${esc(dispName(c))}</b><span>${esc(c.email || "No email")}</span>
       <div class="acts">
-        ${c.email ? `<a class="btn sm ghost" href="mailto:${esc(c.email)}">${I.mail} Email</a><button class="btn sm ghost" id="cpe">Copy email</button>` : ""}
+        ${c.email ? `<a class="btn sm ghost" target="_blank" rel="noopener" href="${esc(mailUrl(c))}">${I.mail} Email</a><button class="btn sm ghost" id="cpe">Copy email</button>` : ""}
         ${c.verified && c.customer_id && S.shop ? `<a class="btn sm ghost" target="_blank" rel="noopener" href="https://admin.shopify.com/store/${esc(S.shop)}/customers/${esc(c.customer_id)}">${I.user} View in Shopify</a>` : ""}
       </div>
       ${c.verified ? `<div class="note" style="text-align:left">${I.check}<div><b>Signed-in customer.</b> Name and email come from their Shopify account${c.orders_count != null ? ` · ${c.orders_count} ${c.orders_count === 1 ? "order" : "orders"}` : ""}.</div></div>` : ""}
@@ -1196,13 +1215,13 @@ function onAgentEvent(ev, p) {
     const row = S.rows.find((r) => r.id === p.conv);
     const nm = row ? dispName(row) : "New customer";
     const isSel = S.sel === p.conv && !document.hidden;
-    if (!isSel) { ding(); notify((p.kind === "new" ? "New chat · " : "") + nm, (S.es && p.msg.body_es) || p.msg.body, p.conv); }
+    if (!isSel) { ding(); notify((p.kind === "new" ? "New chat · " : "") + nm, (S.es && p.msg.body_es) || p.msg.body || "Sent an attachment", p.conv); }
   }
   if (p.kind === "bot" && S.sel !== p.conv) { clearTimeout(listT); listT = setTimeout(loadList, 350); return; }
   if (S.sel === p.conv && p.msg) {
     if (!S.msgs.some((m) => m.id === p.msg.id) && !(p.msg.sender === "agent" && p.msg.agent_id === S.me.id && S.msgs.some((m) => String(m.id).startsWith("tmp")))) {
       S.msgs.push(p.msg); rerenderMsgs();
-      if (p.msg.sender === "visitor") { $("#peek")?.classList.remove("on"); if (!p.msg.body_es) fillTranslations(); }
+      if (p.msg.sender === "visitor") { $("#peek")?.classList.remove("on"); if (p.msg.body && !p.msg.body_es) fillTranslations(); }
     }
     clearTimeout(convT); convT = setTimeout(() => { if (!document.hidden) markSeen(); }, 800);
   }
@@ -1323,6 +1342,7 @@ function renderSettings() {
       </div>
 
       <div class="card"><h3>${ci(I.store)}Store installation</h3><p class="d">The chat bubble shows on every page of survivorhand.com.</p>
+        ${c.files_used == null ? "" : `<div class="rowline"><div class="grow"><b>Photos and files</b><span>${(c.files_used / 1048576).toFixed(0)} MB used of ${Math.round(c.files_cap / 1048576)} MB</span></div></div>`}
         <div class="rowline"><div class="grow"><b>Chat bubble on survivorhand.com</b><span id="w_st">Checking…</span></div><span id="w_btn"></span></div>
         <details style="margin-top:8px"><summary style="cursor:pointer;color:var(--ink2);font-size:13px">Manual installation (optional)</summary>
           <p class="hint">If you prefer, paste this line in the theme (theme.liquid, before &lt;/body&gt;):</p>

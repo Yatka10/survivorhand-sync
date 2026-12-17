@@ -86,6 +86,7 @@
 
   // ---------- estado ----------
   var cfg = null, conv = ls("shChatConv"), topic = null, msgs = [], lastId = 0, status = "open", rt = null;
+  var pick = null, ATT_SRC = ((document.currentScript && document.currentScript.src) || "https://yatka10.github.io/survivorhand-sync/chat/chat-widget.js").replace(/chat-widget\.js.*$/, "attach.js?v=1");
   var isOpen = false, unread = 0, pollT = null, agentTypingT = null, lastTypingSent = 0, sending = false;
   var host, sr, $ = function (s) { return sr.querySelector(s); };
 
@@ -173,6 +174,13 @@
       ".comp textarea{min-height:44px;max-height:120px;border-radius:22px;padding:11px 16px;font-size:15px}",
       ".comp button{width:44px;height:44px;border-radius:50%;border:0;background:" + a + ";color:" + c + ";cursor:pointer;display:grid;place-items:center;flex-shrink:0;transition:transform .15s,opacity .15s}",
       ".comp button:disabled{opacity:.4;cursor:default}",
+      ".clipw{position:relative;flex-shrink:0}",
+      ".comp .clip{background:transparent;color:#6b7280;width:40px}",
+      ".comp .clip:hover{color:" + c + "}",
+      ".trayw{background:#fff;border-top:1px solid #f0f0f0;padding:0 14px;flex-shrink:0}.trayw:not(.on){display:none}.trayw.on+.comp{border-top:0}",
+      ".addf{position:relative;display:flex;align-items:center;gap:8px;margin-top:8px}",
+      ".addf .clip{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1.5px solid #e5e7eb;background:#fff;color:" + c + ";cursor:pointer;flex-shrink:0}",
+      ".addf span{font-size:13px;color:#6b7280}",
       ".comp button:not(:disabled):hover{transform:scale(1.06)}",
       ".foot{text-align:center;font-size:10.5px;color:#b0b5bd;padding:0 0 8px;background:#fff;flex-shrink:0}",
       ".foot .mlink{color:" + c + ";font-weight:700;font-size:11.5px;text-decoration:underline}",
@@ -247,6 +255,7 @@
     if (isOpen && mobile && !mobileLock) { mobileLock = true; scrollY0 = window.scrollY; document.documentElement.style.overflow = "hidden"; }
     if (!isOpen && mobileLock) { mobileLock = false; document.documentElement.style.overflow = ""; window.scrollTo(0, scrollY0); }
     if (isOpen) {
+      loadAttach();
       unread = 0; badge();
       if (conv) { poll(true); }
       setTimeout(function () { var f = $(".cwrap textarea"); if (f && !mobile) f.focus(); if (conv) scrollDown(); else $(".body").scrollTop = 0; }, 60);
@@ -259,6 +268,36 @@
     b.classList.toggle("on", unread > 0 && !isOpen);
   }
   function scrollDown() { var b = $(".body"); if (b) b.scrollTop = b.scrollHeight + 999; }
+
+  // ---------- fotos y documentos (attach.js se carga al abrir el chat) ----------
+  var attP = null;
+  function loadAttach() {
+    if (attP) return attP;
+    attP = new Promise(function (res) {
+      var s = document.createElement("script"); s.src = ATT_SRC; s.async = true;
+      s.onload = function () { if (conv) render(); mountPick(); res(); };
+      s.onerror = function () { attP = null; res(); };
+      document.head.appendChild(s);
+    });
+    return attP;
+  }
+  function mountPick() {
+    var btn = sr && $(".clip"), tray = sr && $(".tray");
+    if (!window.SHAttach || !btn || btn.__m) return;
+    if (!pick) pick = SHAttach.create({ onChange: syncComp, onError: function (t) {
+      var er = $(".card .err");
+      if (er) { er.textContent = t; er.classList.add("on"); } else { msgs.push({ id: -2, sender: "system", body: "\u26a0\ufe0f " + t }); render(); }
+    } });
+    btn.__m = 1;
+    pick.mount(tray, btn, $(".card textarea") || $(".comp textarea"));
+    btn.parentNode.style.display = "";
+    syncComp();
+  }
+  function syncComp() {
+    var ta = $(".comp textarea"), b = $(".comp .snd"), tw = $(".trayw");
+    if (tw) tw.classList.toggle("on", !!(pick && !sending && (pick.count() || pick.working())));
+    if (b && ta) b.disabled = sending || !!(pick && pick.working()) || !(ta.value.trim() || (pick && pick.count()));
+  }
 
   // ---------- vistas ----------
   function render() {
@@ -274,11 +313,13 @@
           : '<label>Name <em>(optional)</em></label><input name="cname" autocomplete="name" maxlength="80">' +
         "<label>Email " + (cfg.open ? "<em>(so we can follow up)</em>" : "") + '</label><input name="cemail" type="email" autocomplete="email" inputmode="email" maxlength="120"' + (cfg.open ? "" : " required") + ">") +
         '<label>Message</label><textarea name="cmsg" maxlength="2000" required placeholder="How can we help?"></textarea>' +
+        '<div class="tray"></div><div class="addf" style="display:none"><button class="clip" type="button" aria-label="Attach photos or files"></button><span>Add photos or files</span></div>' +
         '<input class="hp" name="cweb" tabindex="-1" autocomplete="off" aria-hidden="true">' +
         '<div class="err"></div><button class="go" type="submit">' + (cfg.open ? "Start chat" : "Send message") + " " + ICON_SEND + "</button></form></div>";
       cw.innerHTML = '<div class="foot">Survivor Hand \u00b7 Live support</div>';
       var f = body.querySelector("form");
       f.addEventListener("submit", function (e) { e.preventDefault(); start(f); });
+      mountPick();
       Array.prototype.forEach.call(body.querySelectorAll(".chips button"), function (b) {
         b.addEventListener("click", function () {
           var msg = f.querySelector("[name=cmsg]"), em = f.querySelector("[name=cemail]");
@@ -300,8 +341,8 @@
       var lastOfGroup = !next || next.sender !== m.sender || next.name !== m.name;
       var isBot = m.sender === "bot";
       h += '<div class="row ' + (me ? "me" : "them") + '">' + (me ? "" : '<div class="mav' + (isBot ? " bot" : "") + (lastOfGroup ? "" : " h") + '">' + (isBot ? BOT_ICON : esc((m.name || "S").slice(0, 1).toUpperCase())) + "</div>") +
-        '<div class="b">' + rich(m.body) + "</div></div>";
-      if (lastOfGroup) h += '<div class="meta ' + (me ? "me" : "them") + '">' + (me ? "" : esc(m.name || "Support") + " \u00b7 ") + hhmm(m.created_at) + "</div>";
+        '<div class="b">' + rich(m.body) + (m.files && window.SHAttach ? SHAttach.html(m.files, !!m.body) : "") + "</div></div>";
+      if (lastOfGroup) h += '<div class="meta ' + (me ? "me" : "them") + '">' + (me ? "" : esc(m.name || "Support") + " \u00b7 ") + (m.id === "tmp" && m.files ? "Sending\u2026" : hhmm(m.created_at)) + "</div>";
       prev = m;
     });
     h += '<div class="typing"><div class="mav">\u2026</div><div class="b"><span></span><span></span><span></span></div></div>';
@@ -310,12 +351,13 @@
       cw.innerHTML = '<div class="closed">This conversation was closed.<br><button type="button">Send another message</button></div>';
       cw.querySelector("button").addEventListener("click", function () { status = "open"; render(); var t = $(".cwrap textarea"); if (t) t.focus(); });
     } else if (!cw.querySelector(".comp")) {
-      cw.innerHTML = (cfg.bot && cfg.topics ? chipsHtml("cchips") : "") + '<div class="comp"><textarea rows="1" maxlength="2000" placeholder="Type your message\u2026" aria-label="Message"></textarea><button type="button" aria-label="Send" disabled>' + ICON_SEND + '</button></div><div class="foot">Survivor Hand \u00b7 <a class="mlink" href="' + MSG_URL + '">View all your messages</a></div>';
-      var ta = cw.querySelector("textarea"), bt = cw.querySelector("button");
-      var grow = function () { ta.style.height = "auto"; ta.style.height = Math.min(120, ta.scrollHeight + 2) + "px"; bt.disabled = !ta.value.trim() || sending; };
+      cw.innerHTML = (cfg.bot && cfg.topics ? chipsHtml("cchips") : "") + '<div class="trayw"><div class="tray"></div></div><div class="comp"><div class="clipw" style="display:none"><button class="clip" type="button" aria-label="Attach photos or files"></button></div><textarea rows="1" maxlength="2000" placeholder="Type your message\u2026" aria-label="Message"></textarea><button class="snd" type="button" aria-label="Send" disabled>' + ICON_SEND + '</button></div><div class="foot">Survivor Hand \u00b7 <a class="mlink" href="' + MSG_URL + '">View all your messages</a></div>';
+      var ta = cw.querySelector("textarea"), bt = cw.querySelector(".snd");
+      var grow = function () { ta.style.height = "auto"; ta.style.height = Math.min(120, ta.scrollHeight + 2) + "px"; syncComp(); };
       ta.addEventListener("input", function () { grow(); if (rt && Date.now() - lastTypingSent > 2500 && ta.value.trim()) { lastTypingSent = Date.now(); rt.say("typing", { who: "visitor", text: ta.value.slice(0, 200) }); } });
       ta.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
       bt.addEventListener("click", send);
+      mountPick();
       Array.prototype.forEach.call(cw.querySelectorAll(".cchips button"), function (b) {
         b.addEventListener("click", function () { ta.value = TOPICS[+b.getAttribute("data-topic")][1]; send(); });
       });
@@ -332,6 +374,7 @@
     err.classList.remove("on");
     var fail = function (t) { err.textContent = t; err.classList.add("on"); };
     if (!message) return fail("Please type a message.");
+    if (pick && pick.working()) return fail("One moment, your photo is almost ready.");
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail("Please enter a valid email.");
     if (!cfg.open && !email) return fail("Please enter your email so we can reply.");
     go.disabled = true;
@@ -341,30 +384,35 @@
         msgs = r.messages; lastId = msgs.length ? msgs[msgs.length - 1].id : 0;
         // la primera respuesta llega del servidor como un mensaje normal (burbuja)
         render(); connect(); botTyping();
+        if (pick && pick.count()) send();
       })
       .catch(function (e) { go.disabled = false; fail(e.message); });
   }
 
   function send() {
-    var ta = $(".cwrap textarea"), bt = $(".cwrap .comp button");
-    if (!ta || sending) return;
-    var text = ta.value.trim(); if (!text) return;
+    var ta = $(".cwrap textarea"), bt = $(".cwrap .snd");
+    if (!ta || sending || (pick && pick.working())) return;
+    var text = ta.value.trim(), withFiles = !!(pick && pick.count()); if (!text && !withFiles) return;
     sending = true; bt.disabled = true;
-    var tmp = { id: "tmp", sender: "visitor", body: text, created_at: new Date().toISOString() };
+    var tmp = { id: "tmp", sender: "visitor", body: text, created_at: new Date().toISOString(), files: withFiles ? pick.local() : undefined };
+    msgs = msgs.filter(function (m) { return m.id !== -2; });
     msgs.push(tmp); ta.value = ""; ta.style.height = "auto"; render();
-    post({ action: "w_send", vt: vt(), conv: conv, text: text, page: location.href, cust: me })
+    (withFiles ? pick.send(function (meta) { return post({ action: "w_files", vt: vt(), conv: conv, files: meta }); }) : Promise.resolve())
+      .then(function (files) { return post({ action: "w_send", vt: vt(), conv: conv, text: text, files: files, page: location.href, cust: me }); })
       .then(function (r) {
+        if (withFiles) pick.done(true);
         msgs = msgs.filter(function (m) { return m !== tmp; });
         add([r.message]);
       })
       .catch(function (e) {
+        if (withFiles) pick.done(false);
         msgs = msgs.filter(function (m) { return m !== tmp; });
         if (/not found/i.test(e.message)) { reset(); return; }
         msgs.push({ id: -2, sender: "system", body: "\u26a0\ufe0f " + e.message });
         var t2 = $(".cwrap textarea"); if (t2) t2.value = text;
         render();
       })
-      .then(function () { sending = false; var t3 = $(".cwrap textarea"), b3 = $(".cwrap .comp button"); if (t3 && b3) b3.disabled = !t3.value.trim(); });
+      .then(function () { sending = false; syncComp(); });
   }
   function reset() { conv = null; ls("shChatConv", null); msgs = []; lastId = 0; if (rt) { rt.close(); rt = null; } render(); }
 
@@ -553,6 +601,7 @@
           conv = r.conv; ls("shChatConv", conv); topic = r.channel; status = r.status;
           msgs = r.messages || []; lastId = msgs.length ? msgs[msgs.length - 1].id : 0;
           unread = r.unread || 0; badge(); render(); connect(); schedulePoll();
+          if (isOpen || msgs.some(function (m) { return m.files; })) loadAttach();
         }).catch(function () {});
       };
       var after2 = function () { after(); msgBadges(); };
