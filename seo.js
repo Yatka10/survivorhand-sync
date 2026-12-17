@@ -57,11 +57,11 @@
 @media (max-width:640px){
 #v-seo .so-row{flex-wrap:wrap;gap:6px}#v-seo .so-main{flex:1 1 100%}#v-seo .so-tags{justify-content:flex-start;max-width:100%}
 #v-seo .so-cmp{grid-template-columns:minmax(0,1fr)}
-#v-seo .so-nav{display:flex}#v-seo .so-nav button{flex:1 1 0;padding:8px 4px}
+#v-seo .so-nav{display:flex;flex-wrap:wrap;overflow:hidden}#v-seo .so-nav button{flex:1 1 30%;padding:8px 4px;border:0;box-shadow:0 0 0 .5px #d4d4d4}
 #v-seo .so-foot .btn,#v-seo .so-tools .btn{flex:1 1 auto;justify-content:center}#v-seo .so-foot .grow{flex-basis:100%}}`;
 
   root.innerHTML = `<style>${CSS}</style>
-  <div class="seg so-nav" id="soNav"><button type="button" data-p="marcas" class="act">Marcas</button><button type="button" data-p="lotes">Lotes</button><button type="button" data-p="productos">Productos</button><button type="button" data-p="auto">Automático</button></div>
+  <div class="seg so-nav" id="soNav"><button type="button" data-p="marcas" class="act">Marcas</button><button type="button" data-p="lotes">Lotes</button><button type="button" data-p="productos">Productos</button><button type="button" data-p="auto">Automático</button><button type="button" data-p="redir">Redirecciones</button></div>
   <div id="so-marcas"><div class="card">
     <div class="so-head"><div><h2>Textos de las marcas</h2><p class="desc">Revisa qué le falta a cada marca, descarga la plantilla y súbela con los textos nuevos. Nada se publica al subirla.</p></div>
       <div class="row"><button type="button" class="btn sec2" id="soDown" disabled>Descargar plantilla</button><button type="button" class="btn" id="soUp" disabled>Subir plantilla</button><input type="file" id="soFile" accept=".csv,text/csv" style="display:none"></div></div>
@@ -87,6 +87,14 @@
     <p class="so-msg" id="soAMsg" style="margin:0 0 12px"></p>
     <div class="so-issues" id="soAIssues"></div>
     <div class="so-list" id="soAList"><div class="so-empty">Cargando…</div></div>
+  </div></div>
+  <div id="so-redir" style="display:none"><div class="card">
+    <div class="so-head"><div><h2>Redirecciones</h2><p class="desc">Cuando se borra un producto, su dirección vieja lleva sola al mismo producto en su dirección nueva o a la página de su marca. Si el producto vuelve, se ve el producto.</p></div>
+      <div class="row"><button type="button" class="btn sec2" id="soROn" disabled>…</button><button type="button" class="btn" id="soRRun" disabled>Revisar ahora</button></div></div>
+    <p class="so-msg" id="soRMsg" style="margin:0 0 12px"></p>
+    <div class="so-issues" id="soRIssues"></div>
+    <input type="text" id="soRQ" placeholder="Buscar por nombre del producto" aria-label="Buscar redirección" style="width:100%;margin:0 0 12px">
+    <div class="so-list" id="soRList"><div class="so-empty">Cargando…</div></div>
   </div></div>`;
 
   const st = { rows: [], loaded: false, loading: null, f: null, pf: null, prods: [], batch: null, items: [], sel: new Set(), busy: false };
@@ -418,11 +426,46 @@
     au.busy = false; b.textContent = "Revisar ahora"; loadAuto();
   };
 
+  // ---------- redirecciones ----------
+  const RS = { creada: ["Activa", "ok"], existia: ["Ya existía", "info"], lista: ["Por crear", "info"], sin_destino: ["Sin destino", "warn"], error: ["Con error", "bad"], quitada: ["Quitada", "info"], viva: ["Producto activo", "info"] };
+  const RF = { creadas: "Activas", pendientes: "Pendientes", quitadas: "Quitadas" };
+  const rd = { f: "creadas", on: null, busy: false, t: 0 };
+  const redir = (action, extra) => call(action, extra, FN.replace(/seo$/, "redir"));
+  const dec = (s) => { try { return decodeURI(s); } catch { return s; } };
+  async function loadRedir() {
+    const f = rd.f, qx = $("soRQ").value.trim();
+    try {
+      const j = await redir("status", { filtro: f, q: qx });
+      if (f !== rd.f || qx !== $("soRQ").value.trim()) return;
+      rd.on = j.activo;
+      const b = $("soROn"); b.disabled = rd.busy; b.textContent = j.activo ? "Apagar" : "Encender"; b.classList.remove("red"); b.armed = false;
+      $("soRRun").disabled = rd.busy;
+      $("soRMsg").innerHTML = `<span class="pill ${j.activo ? "ok" : "warn"}">${j.activo ? "Encendido" : "Apagado"}</span> ${j.ultima ? "Última revisión: " + fdate(j.ultima) : "Todavía no ha revisado"}${j.info?.error ? ` · <span style="color:var(--red)">${esc(j.info.error)}</span>` : ""}`;
+      $("soRIssues").innerHTML = Object.entries(RF).map(([k, t]) => `<button type="button" class="so-issue ${f === k ? "on" : ""}" data-k="${k}"><b>${fmt(j.n[k])}</b><span>${t}</span></button>`).join("");
+      $("soRIssues").querySelectorAll("button").forEach((x) => (x.onclick = () => { rd.f = x.dataset.k; loadRedir(); }));
+      $("soRList").innerHTML = j.rows.map((r) => `<details class="so-item"><summary><div class="so-main"><div class="so-name">${esc(r.path.replace("/products/", "").replace(/-/g, " "))}</div><div class="so-meta">${r.target ? "Lleva a " + esc(dec(r.target)) : esc(r.motivo)}</div></div><span class="pill ${RS[r.estado][1]}">${RS[r.estado][0]}</span></summary>
+        <div class="so-note ${r.error ? "bad" : ""}" style="overflow-wrap:anywhere">${esc(r.error || r.motivo)}<br>Dirección vieja: ${esc(r.path)}<br>${fdate(r.updated_at)}</div>
+        <div class="row" style="padding:0 14px 14px"><a class="btn sec2" href="https://survivorhand.com${esc(r.path)}" target="_blank" rel="noopener">Probar</a>${r.estado === "creada" ? `<button type="button" class="btn sec2" data-rm="${esc(r.path)}">Quitar</button>` : ""}</div></details>`).join("") || `<div class="so-empty">No hay redirecciones en esta lista.</div>`;
+      $("soRList").querySelectorAll("[data-rm]").forEach((b) => arm(b, async () => { b.disabled = true; try { await redir("remove", { path: b.dataset.rm }); toast("Redirección quitada"); } catch (e) { toast(e.message, true); } loadRedir(); }));
+    } catch (e) { $("soRList").innerHTML = `<div class="so-empty">No se pudo cargar: ${esc(e.message)}</div>`; }
+  }
+  $("soRQ").oninput = () => { clearTimeout(rd.t); rd.t = setTimeout(loadRedir, 350); };
+  $("soROn").onclick = () => {
+    const b = $("soROn");
+    if (rd.on && !b.armed) { b.armed = true; b.classList.add("red"); b.textContent = "Confirmar: apagar"; setTimeout(() => { if (b.armed) { b.armed = false; b.classList.remove("red"); b.textContent = "Apagar"; } }, 5000); return; }
+    b.disabled = true; redir("set", { activo: !rd.on }).then(() => toast(rd.on ? "Redirecciones automáticas apagadas" : "Redirecciones automáticas encendidas")).catch((e) => toast(e.message, true)).finally(loadRedir);
+  };
+  $("soRRun").onclick = async () => {
+    const b = $("soRRun"); rd.busy = true; b.disabled = $("soROn").disabled = true; b.textContent = "Revisando…";
+    try { const j = await redir("run"); if (j.ocupado) toast("Ya hay una revisión en curso"); else if (j.error) toast(j.error, true); else toast(j.creada ? (j.creada === 1 ? "1 redirección creada" : fmt(j.creada) + " redirecciones creadas") : "No hay productos borrados nuevos"); } catch (e) { toast(e.message, true); }
+    rd.busy = false; b.textContent = "Revisar ahora"; loadRedir();
+  };
+
   // ---------- navegación ----------
   function page(p) {
     $("soNav").querySelectorAll("button").forEach((b) => b.classList.toggle("act", b.dataset.p === p));
-    ["marcas", "lotes", "productos", "auto"].forEach((x) => ($("so-" + x).style.display = x === p ? "" : "none"));
+    ["marcas", "lotes", "productos", "auto", "redir"].forEach((x) => ($("so-" + x).style.display = x === p ? "" : "none"));
   }
-  $("soNav").querySelectorAll("button").forEach((b) => (b.onclick = () => { page(b.dataset.p); if (b.dataset.p === "lotes" && !st.busy) loadBatches(); if (b.dataset.p === "marcas") loadBrands(); if (b.dataset.p === "auto") loadAuto(); }));
+  $("soNav").querySelectorAll("button").forEach((b) => (b.onclick = () => { page(b.dataset.p); if (b.dataset.p === "lotes" && !st.busy) loadBatches(); if (b.dataset.p === "marcas") loadBrands(); if (b.dataset.p === "auto") loadAuto(); if (b.dataset.p === "redir") loadRedir(); }));
   document.querySelector('#tabs button[data-v="seo"]').addEventListener("click", () => { if ($("so-marcas").style.display !== "none") loadBrands(); });
 })();
