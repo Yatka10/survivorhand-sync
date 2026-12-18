@@ -1210,6 +1210,7 @@ function onAgentEvent(ev, p) {
   if (ev === "_joined") { S.rtOk = true; if (p && p.again) { loadList(); if (S.sel) loadConv(S.sel); refreshAlerts(); ping(); } return; }
   if (ev === "_left") { S.rtOk = false; return; }
   if (ev !== "update" || !p) return;
+  if (p.kind === "config") { api("me").then((me) => { S.config = me.config; S.schedule = me.schedule; renderStatus(); }).catch(() => {}); return; }
   if (p.msg || p.kind === "status" || p.kind === "new") queueAlerts();
   if (p.msg && p.msg.sender === "visitor") {
     const row = S.rows.find((r) => r.id === p.conv);

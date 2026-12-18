@@ -214,6 +214,18 @@
     return "We're away right now" + (cfg.next_text ? " \u00b7 " + cfg.next_text : "");
   }
 
+  function txt() {
+    var o = cfg.open;
+    return {
+      hello: rich(o ? cfg.welcome : cfg.offline_msg),
+      h: o ? "Start a conversation" : "Leave us a message",
+      p: o ? "Our team is here to help with products, shipping and orders." : esc(cfg.next_text || "We'll reply by email as soon as we're back."),
+      em: o ? "Email <em>(so we can follow up)</em>" : "Email ",
+      go: (o ? "Start chat" : "Send message") + " " + ICON_SEND,
+      teaser: o ? "Questions about a knife or your order? We're online \u2014 chat with us! \ud83d\udcac" : "Have a question? Leave us a message and we'll get back to you.",
+    };
+  }
+
   function build() {
     host = document.createElement("div");
     host.id = "survivorhand-chat";
@@ -229,7 +241,7 @@
       '<div class="body" aria-live="polite"></div>' +
       '<div class="cwrap"></div>' +
       "</div>" +
-      (ls("shChatTeaser") || conv ? "" : '<div class="teaser" role="button" tabindex="0"><button class="x" aria-label="Dismiss">\u00d7</button>' + (cfg.open ? "Questions about a knife or your order? We're online \u2014 chat with us! \ud83d\udcac" : "Have a question? Leave us a message and we'll get back to you.") + "</div>") +
+      (ls("shChatTeaser") || conv ? "" : '<div class="teaser" role="button" tabindex="0"><button class="x" aria-label="Dismiss">\u00d7</button>' + "<span>" + txt().teaser + "</span></div>") +
       '<button class="fab" aria-label="Open chat"><span class="i i1">' + ICON_CHAT + '</span><span class="i i2">' + ICON_X + '</span><i class="dot' + (cfg.open ? "" : " off") + '"></i><span class="badge"></span></button>' +
       "</div>";
     document.body.appendChild(host);
@@ -303,19 +315,20 @@
   function render() {
     var body = $(".body"), cw = $(".cwrap");
     if (!conv) {
+      var tx = txt();
       body.innerHTML = '<div class="start">' +
-        '<div class="row them"><div class="mav">SH</div><div class="b">' + rich(cfg.open ? cfg.welcome : cfg.offline_msg) + "</div></div>" +
+        '<div class="row them"><div class="mav">SH</div><div class="b">' + tx.hello + "</div></div>" +
         (cfg.bot && cfg.topics ? chipsHtml("chips") : "") +
         '<form class="card" novalidate>' +
-        "<h4>" + (cfg.open ? "Start a conversation" : "Leave us a message") + "</h4>" +
-        "<p>" + (cfg.open ? "Our team is here to help with products, shipping and orders." : esc(cfg.next_text || "We'll reply by email as soon as we're back.")) + "</p>" +
+        "<h4>" + tx.h + "</h4>" +
+        "<p>" + tx.p + "</p>" +
         (me ? '<div class="who"><i>' + esc(((me.first_name || me.name || me.email || "?") + "").slice(0, 1).toUpperCase()) + "</i><div><b>Signed in as " + esc(me.first_name || me.name || "customer") + "</b><span>" + esc(me.email) + "</span></div></div>"
           : '<label>Name <em>(optional)</em></label><input name="cname" autocomplete="name" maxlength="80">' +
-        "<label>Email " + (cfg.open ? "<em>(so we can follow up)</em>" : "") + '</label><input name="cemail" type="email" autocomplete="email" inputmode="email" maxlength="120"' + (cfg.open ? "" : " required") + ">") +
+        '<label class="lem">' + tx.em + '</label><input name="cemail" type="email" autocomplete="email" inputmode="email" maxlength="120"' + (cfg.open ? "" : " required") + ">") +
         '<label>Message</label><textarea name="cmsg" maxlength="2000" required placeholder="How can we help?"></textarea>' +
         '<div class="tray"></div><div class="addf" style="display:none"><button class="clip" type="button" aria-label="Attach photos or files"></button><span>Add photos or files</span></div>' +
         '<input class="hp" name="cweb" tabindex="-1" autocomplete="off" aria-hidden="true">' +
-        '<div class="err"></div><button class="go" type="submit">' + (cfg.open ? "Start chat" : "Send message") + " " + ICON_SEND + "</button></form></div>";
+        '<div class="err"></div><button class="go" type="submit">' + tx.go + "</button></form></div>";
       cw.innerHTML = '<div class="foot">Survivor Hand \u00b7 Live support</div>';
       var f = body.querySelector("form");
       f.addEventListener("submit", function (e) { e.preventDefault(); start(f); });
@@ -583,31 +596,95 @@
   function boot() {
     var dom = function () { headerBtn(); syncBrands(); };
     if (document.body) dom(); else document.addEventListener("DOMContentLoaded", dom);
-    var cached = null;
-    try { cached = JSON.parse(sessionStorage.getItem("shChatCfg") || "null"); } catch (e) {}
-    var p = cached && Date.now() - cached.t < 120000 ? Promise.resolve(cached.d) : post({ action: "w_config" }).then(function (d) {
-      try { sessionStorage.setItem("shChatCfg", JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
-      return d;
-    });
-    Promise.all([p, whoami()]).then(function (x) {
-      var d = x[0]; me = x[1];
-      cfg = d;
-      if (!cfg.enabled) return;
-      var after = function () {
-        build();
-        if (!conv) return;
-        post({ action: "w_resume", vt: vt() }).then(function (r) {
-          if (!r.conv) { reset(); return; }
-          conv = r.conv; ls("shChatConv", conv); topic = r.channel; status = r.status;
-          msgs = r.messages || []; lastId = msgs.length ? msgs[msgs.length - 1].id : 0;
-          unread = r.unread || 0; badge(); render(); connect(); schedulePoll();
-          if (isOpen || msgs.some(function (m) { return m.files; })) loadAttach();
-        }).catch(function () {});
-      };
-      var after2 = function () { after(); msgBadges(); };
-      if (document.body) after2(); else document.addEventListener("DOMContentLoaded", after2);
+    Promise.all([post({ action: "w_config" }), whoami()]).then(function (x) {
+      cfg = x[0]; me = x[1]; cfgAt = Date.now();
+      if (cfg.enabled) mount();
+      if (!document.hidden) goLive();
     }).catch(function () {});
   }
+  function mount() {
+    if (mounted) return;
+    mounted = true;
+    var go = function () {
+      build(); msgBadges();
+      if (!cfg.enabled) host.style.display = "none";
+      if (!conv) return;
+      post({ action: "w_resume", vt: vt() }).then(function (r) {
+        if (!r.conv) { reset(); return; }
+        conv = r.conv; ls("shChatConv", conv); topic = r.channel; status = r.status;
+        msgs = r.messages || []; lastId = msgs.length ? msgs[msgs.length - 1].id : 0;
+        unread = r.unread || 0; badge(); render(); connect(); schedulePoll();
+        if (isOpen || msgs.some(function (m) { return m.files; })) loadAttach();
+      }).catch(function () {});
+    };
+    if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
+  }
+
+  // ---------- estado en vivo: si el equipo cambia online/offline, horario, textos o colores, se ve sin recargar ----------
+  // La base avisa por el canal "shchat-status"; el aviso no trae datos, solo hace volver a pedir la configuraci\u00f3n al servidor.
+  var mounted = false, live = null, liveOk = false, cfgAt = 0, cfgReq = 0, cfgGot = 0, soonT = null, tickT = null, hideT = null;
+  function refreshCfg() {
+    var n = ++cfgReq; cfgAt = Date.now();
+    return post({ action: "w_config" }).then(function (d) { if (n > cfgGot) { cfgGot = n; applyCfg(d); } }).catch(function () {});
+  }
+  function refreshSoon() {
+    if (soonT) return;
+    soonT = setTimeout(function () { soonT = null; refreshCfg(); }, Math.max(100 + Math.random() * 400, 2000 - (Date.now() - cfgAt)));
+  }
+  function applyCfg(d) {
+    if (!d || typeof d.enabled !== "boolean") return;
+    var key = function (c) { return JSON.stringify(c, function (k, v) { return k === "agents_online" ? undefined : v; }); };
+    if (cfg && key(cfg) === key(d)) return;
+    cfg = d;
+    if (!sr) { if (cfg.enabled) mount(); return; }
+    if (!cfg.enabled && isOpen) toggle(false);
+    host.style.display = cfg.enabled ? "" : "none";
+    if (cfg.enabled) paint();
+  }
+  // cambia solo lo necesario: no borra lo que el cliente est\u00e9 escribiendo
+  function paint() {
+    var t = txt(), off = !cfg.open;
+    var put = function (sel, html) { var e = $(sel); if (e) e.innerHTML = html; };
+    var dot = function (sel) { var e = $(sel); if (e) e.classList.toggle("off", off); };
+    $("style").textContent = css(cfg.color || "#14532d");
+    $(".panel").setAttribute("aria-label", cfg.title);
+    put(".hd .t b", esc(cfg.title)); put(".st", esc(statusLine())); put(".hours span", "Live chat hours: " + esc(cfg.hours_text)); put(".teaser span", t.teaser);
+    dot(".av .s"); dot(".hours i"); dot(".fab .dot");
+    if (conv) {
+      var b = $(".body"), y = b.scrollTop, end = b.scrollHeight - y - b.clientHeight < 80;
+      render();
+      if (!end) b.scrollTop = y;
+      return;
+    }
+    put(".start > .row .b", t.hello); put(".card h4", t.h); put(".card p", t.p); put(".card .lem", t.em); put(".card .go", t.go);
+    var em = $(".card [name=cemail]"), er = $(".card .err");
+    if (em) em.required = off;
+    if (er) er.classList.remove("on");
+  }
+  function goLive() {
+    clearTimeout(hideT);
+    if (!live) live = RT("shchat-status", function (ev, p) {
+      if (ev === "config") refreshSoon();
+      else if (ev === "_joined") { if ((p && p.again) || Date.now() - cfgAt > 3000) refreshSoon(); liveOk = true; tick(); }
+      else if (ev === "_left" && liveOk) { liveOk = false; tick(); } // solo al caerse: los reintentos no reinician el respaldo
+    });
+    tick();
+  }
+  // respaldo: cada 5 min en punto (para la hora de abrir y cerrar), o cada minuto si la conexi\u00f3n en vivo no entra
+  function tick() {
+    clearTimeout(tickT);
+    if (document.hidden) return;
+    var five = 300000, ms = live && live.ok() ? five - (Date.now() % five) + 1000 + Math.random() * 4000 : 60000;
+    tickT = setTimeout(function () { refreshCfg(); tick(); }, ms);
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (!cfg) return;
+    if (document.hidden) { clearTimeout(tickT); clearTimeout(hideT); hideT = setTimeout(function () { if (live) { live.close(); live = null; } }, 30000); return; }
+    if (Date.now() - cfgAt > 2000) refreshCfg();
+    goLive();
+  });
+  window.addEventListener("pageshow", function (e) { if (e.persisted && cfg) refreshCfg(); });
+
   // API m\u00ednima para abrir el chat desde un bot\u00f3n del tema: <a href="#chat" onclick="SurvivorhandChat.open()">
   window.SurvivorhandChat = { open: function () { if (sr) toggle(true); }, close: function () { if (sr) toggle(false); } };
   if (location.hash === "#chat") setTimeout(function () { window.SurvivorhandChat.open(); }, 800);
