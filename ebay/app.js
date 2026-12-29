@@ -249,9 +249,10 @@
         + (l.f === "faltan" ? `<p class="m hint">Estos todavía no tienen foto real o descripción en BRK. Pasan solos a <b>Listos</b> cuando BRK los complete.</p>` : "")
         + `<div class="ls" id="lL"></div><div class="pg" id="lP"></div>`;
       const args = () => ({ tipo: l.v, prio: l.f === "prio", faltan: l.f === "faltan", nuevos: l.f === "nuevo", q: l.q, offset: l.off });
-      const row = (x) => `<div class="it nc lr"><span class="ph">${ico(x.falta ? "lis" : "cuch")}</span><div class="t"><div class="lh"><button class="nm sk" data-copy="${esc(x.sku)}" title="Copiar SKU" aria-label="Copiar SKU ${esc(x.sku)}">${esc(x.sku)}${ico("copy")}</button>${x.brand ? `<span class="pl">${esc(x.brand)}</span>` : ""}${x.falta ? faltaPills(x.falta) : pill(["Listo", "ok"])}${hoyCo(x.nuevo_at) ? pill(["Nuevo", "in"]) : ""}</div><p class="d">${esc(x.description)}</p><p class="m">${x.weight ? `${esc(x.weight)} lb · ` : ""}MAP ${m(x.map)} · Std ${m(x.std)}</p></div><div class="z"><div class="qy"><b>${esc(x.qty)}</b><span>en BRK</span></div><div class="rw nb" data-xr="${esc(x.sku)}"><button class="bt s gh" data-x="${esc(x.sku)}">Excluir</button></div></div></div>`;
+      const row = (x) => `<div class="it nc lr">${miniatura(x)}<div class="t"><div class="lh"><button class="nm sk" data-copy="${esc(x.sku)}" title="Copiar SKU" aria-label="Copiar SKU ${esc(x.sku)}">${esc(x.sku)}${ico("copy")}</button>${x.brand ? `<span class="pl">${esc(x.brand)}</span>` : ""}${x.falta ? faltaPills(x.falta) : pill(["Listo", "ok"])}${hoyCo(x.nuevo_at) ? pill(["Nuevo", "in"]) : ""}</div><p class="d">${esc(x.description)}</p><p class="m">${x.weight ? `${esc(x.weight)} lb · ` : ""}MAP ${m(x.map)} · Std ${m(x.std)}</p></div><div class="z"><div class="qy"><b>${esc(x.qty)}</b><span>en BRK</span></div><div class="rw nb" data-xr="${esc(x.sku)}"><button class="bt s gh" data-x="${esc(x.sku)}">Excluir</button></div></div></div>`;
       const wire = (L) => {
         L.querySelectorAll("[data-x]").forEach((b) => (b.onclick = () => excluirForm(b.parentElement, b.dataset.x)));
+        L.querySelectorAll("[data-zoom]").forEach((b) => (b.onclick = () => zoomFoto(b)));
         L.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast(`SKU ${b.dataset.copy} copiado`); } catch { toast("No se pudo copiar", true); } }));
       };
       const vacio = l.q ? "No hay artículos con esa búsqueda." : l.f === "prio" ? "No hay artículos listos por ahora." : l.f === "faltan" ? "Todo lo que falta listar ya tiene foto y descripción." : "No falta nada por listar.";
@@ -280,6 +281,20 @@
   const FALTA = { foto: "Sin foto en BRK", coming: "Foto «coming soon»", desc: "Sin descripción en BRK", "sin dato": "Sin datos de foto" };
   const faltaTxt = (f) => String(f || "").split(",").filter(Boolean).map((k) => FALTA[k] || k).join(" y ");
   const faltaPills = (f) => String(f || "").split(",").filter(Boolean).map((k) => pill([FALTA[k] || k, "wa"])).join(" ");
+  // miniatura: solo para lo que BRK tiene con foto real; la foto sale de la tienda Shopify
+  const tamano = (u, w) => u + (u.includes("?") ? "&" : "?") + "width=" + w;
+  const sinFoto = (f) => /foto|coming|sin dato/.test(f || "");
+  function miniatura(x) {
+    if (x.img && !sinFoto(x.falta)) return `<button class="ph fo" data-zoom="${esc(x.img)}" data-sku="${esc(x.sku)}" data-d="${esc(x.description)}" aria-label="Ver foto de ${esc(x.sku)}"><img src="${esc(tamano(x.img, 160))}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('nf');this.remove()"></button>`;
+    return `<span class="ph nf" title="${sinFoto(x.falta) ? "BRK no tiene foto" : "Sin foto en la tienda"}"><span>${sinFoto(x.falta) ? "Sin foto" : "Sin foto en tienda"}</span></span>`;
+  }
+  function zoomFoto(b) {
+    const d = document.createElement("div"); d.className = "zm"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "Foto de " + b.dataset.sku);
+    d.innerHTML = `<figure><img src="${esc(tamano(b.dataset.zoom, 900))}" alt="${esc(b.dataset.d)}"><figcaption><b>${esc(b.dataset.sku)}</b> ${esc(b.dataset.d)}</figcaption><button class="bt s" aria-label="Cerrar">Cerrar</button></figure>`;
+    const cerrar = () => { d.remove(); document.removeEventListener("keydown", k); b.focus(); }, k = (e) => { if (e.key === "Escape") cerrar(); };
+    d.onclick = (e) => { if (e.target === d || e.target.closest("button")) cerrar(); }; document.addEventListener("keydown", k);
+    document.body.appendChild(d); d.querySelector("button").focus();
+  }
   function excluirForm(box, sku) {
     box.innerHTML = `<input aria-label="Motivo para excluir ${esc(sku)}" placeholder="¿Por qué no se lista?" style="flex:1 1 160px"><button class="bt s">Guardar</button>`;
     const [i, b] = box.children; i.focus();
