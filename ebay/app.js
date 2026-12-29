@@ -235,7 +235,7 @@
     const kpi = (v, f, num, t, d, cls) => `<button class="kpi ${cls} ${l.v === v && l.f === f ? "on" : ""}" data-kv="${v}" data-kf="${f}"><b>${fmt(num ?? 0)}</b><span>${t}</span><small>${d}</small></button>`;
     P().innerHTML = head("Por listar", `Lo que está en BRK y falta subir a eBay. Se actualiza solo cada ${c.minutos} minutos.`, `<div class="rw"><button class="bt s" id="lU" aria-label="Actualizar ahora">${ico("reload")}Actualizar</button><button class="bt s xl" id="lXi" aria-label="Descargar Excel In stock">Excel In stock</button><button class="bt s xl" id="lXp" aria-label="Descargar Excel Auto y Tritium">Excel Auto/Tritium</button></div>`)
       + (msgs.length ? `<div class="ban ba"><div>${msgs.map((x) => `<p>${esc(x)}</p>`).join("")}</div></div>` : "")
-      + `<div class="kpis">${kpi("in", "prio", c.n_prio_in, "Listos para listar", "In stock con foto y descripción", "g")}${kpi("in", "faltan", c.n_falta_in, "Esperando a BRK", "Sin foto o sin descripción", "w")}${kpi("pro", "prio", c.n_prio_pro, "Auto / Tritium listos", "Con foto y descripción", "")}${kpi("in", "nuevo", n_.nuevos, "Nuevos", "Entraron en las últimas 24 horas", "")}</div>`
+      + `<div class="kpis">${kpi("in", "prio", c.n_prio_in, "Listos para listar", "In stock con foto y descripción", "g")}${kpi("in", "faltan", c.n_falta_in, "Sin foto o descripción", "Falta foto (BRK o tienda) o descripción", "w")}${kpi("pro", "prio", c.n_prio_pro, "Auto / Tritium listos", "Con foto y descripción", "")}${kpi("in", "nuevo", n_.nuevos, "Nuevos", "Entraron en las últimas 24 horas", "")}</div>`
       + `<div class="sh"><div class="srcs">${src(!c.sheet_msg, "Sheet", `${when(c.sheet_at)} · ${fmt(c.sheet_n)} SKUs asignados`)}${src(!!c.eb_done_at, "eBay", c.eb_start ? `leyendo ${fmt(c.eb_page)} de ${c.eb_pages ? fmt(c.eb_pages) : "…"} · última ${when(c.eb_done_at)}` : `${when(c.eb_done_at)} · ${fmt(c.eb_n)} listings`)}${src(!c.last_msg, "BRK", `${when(c.last_at)} · ${fmt(c.brk_n)} filas`)}</div>
       <div class="tb" role="group" aria-label="Lista">${[["in", "In stock", c.n_in], ["pro", "Auto / Tritium", c.n_pro], ["excl", "SKUs excluidos", n_.excl], ["marcas", "Marcas excluidas", n_.marcas]].map(([v, t, k]) => `<button data-v="${v}" class="${v === l.v ? "on" : ""}" aria-pressed="${v === l.v}">${t}<b>${fmt(k ?? 0)}</b></button>`).join("")}</div><div id="lB"></div></div>`;
     P().querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => { l.v = b.dataset.v; l.off = 0; l.q = ""; l.f = "prio"; porListar(); }));
@@ -246,7 +246,7 @@
     if (ver) {
       const k = K[l.v], seg = [["prio", "Listos", k.prio], ["faltan", "Sin foto o descripción", k.falta], ["", "Todos", k.all], ["nuevo", "Nuevos", null]];
       B.innerHTML = `<div class="tl"><div class="seg" role="group" aria-label="Filtrar">${seg.map(([f, t, n]) => `<button data-f="${f}" class="${l.f === f ? "on" : ""}" aria-pressed="${l.f === f}">${t}${n != null ? `<b>${fmt(n ?? 0)}</b>` : ""}</button>`).join("")}</div><input id="lQ" type="search" placeholder="Buscar SKU, nombre o marca" aria-label="Buscar" value="${esc(l.q)}"></div>`
-        + (l.f === "faltan" ? `<p class="m hint">Estos todavía no tienen foto real o descripción en BRK. Pasan solos a <b>Listos</b> cuando BRK los complete.</p>` : "")
+        + (l.f === "faltan" ? `<p class="m hint">Estos todavía no tienen foto (en BRK o en la tienda) o descripción. Pasan solos a <b>Listos</b> cuando se completen.</p>` : "")
         + `<div class="ls" id="lL"></div><div class="pg" id="lP"></div>`;
       const args = () => ({ tipo: l.v, prio: l.f === "prio", faltan: l.f === "faltan", nuevos: l.f === "nuevo", q: l.q, offset: l.off });
       const row = (x) => `<div class="it nc lr">${miniatura(x)}<div class="t"><div class="lh"><button class="nm sk" data-copy="${esc(x.sku)}" title="Copiar SKU" aria-label="Copiar SKU ${esc(x.sku)}">${esc(x.sku)}${ico("copy")}</button>${x.brand ? `<span class="pl">${esc(x.brand)}</span>` : ""}${x.falta ? faltaPills(x.falta) : pill(["Listo", "ok"])}${hoyCo(x.nuevo_at) ? pill(["Nuevo", "in"]) : ""}</div><p class="d">${esc(x.description)}</p><p class="m">${x.weight ? `${esc(x.weight)} lb · ` : ""}MAP ${m(x.map)} · Std ${m(x.std)}</p></div><div class="z"><div class="qy"><b>${esc(x.qty)}</b><span>en BRK</span></div><div class="rw nb" data-xr="${esc(x.sku)}"><button class="bt s gh" data-x="${esc(x.sku)}">Excluir</button></div></div></div>`;
@@ -278,15 +278,15 @@
       } catch (e) { if ($("mL")) $("mL").innerHTML = `<div class="em">${esc(e.message)}</div>`; }
     }
   }
-  const FALTA = { foto: "Sin foto en BRK", coming: "Foto «coming soon»", desc: "Sin descripción en BRK", "sin dato": "Sin datos de foto" };
+  const FALTA = { foto: "Sin foto en BRK", coming: "Foto «coming soon»", desc: "Sin descripción en BRK", "sin dato": "Sin datos de foto", tienda: "Sin foto en la tienda" };
   const faltaTxt = (f) => String(f || "").split(",").filter(Boolean).map((k) => FALTA[k] || k).join(" y ");
   const faltaPills = (f) => String(f || "").split(",").filter(Boolean).map((k) => pill([FALTA[k] || k, "wa"])).join(" ");
   // miniatura: solo para lo que BRK tiene con foto real; la foto sale de la tienda Shopify
   const tamano = (u, w) => u + (u.includes("?") ? "&" : "?") + "width=" + w;
-  const sinFoto = (f) => /foto|coming|sin dato/.test(f || "");
+  const sinFoto = (f) => /foto|coming|sin dato|tienda/.test(f || "");
   function miniatura(x) {
     if (x.img && !sinFoto(x.falta)) return `<button class="ph fo" data-zoom="${esc(x.img)}" data-sku="${esc(x.sku)}" data-d="${esc(x.description)}" aria-label="Ver foto de ${esc(x.sku)}"><img src="${esc(tamano(x.img, 160))}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('nf');this.remove()"></button>`;
-    return `<span class="ph nf" title="${sinFoto(x.falta) ? "BRK no tiene foto" : "Sin foto en la tienda"}"><span>${sinFoto(x.falta) ? "Sin foto" : "Sin foto en tienda"}</span></span>`;
+    return `<span class="ph nf" title="${/tienda/.test(x.falta || "") ? "Sin foto en la tienda" : "Sin foto"}"><span>Sin foto</span></span>`;
   }
   function zoomFoto(b) {
     const d = document.createElement("div"); d.className = "zm"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "Foto de " + b.dataset.sku);
